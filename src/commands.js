@@ -23,10 +23,10 @@ function updateStatus() {
     const points=cache.get(e.id);
     return points&&state.nodes.some(n=>n.id!==e.from&&n.id!==e.to&&crossing(points,n,0));
   });
-  for (const key of ['print','svg-export']) $(key).disabled=!state.nodes.length||conflicts.size>0||crossed;
+  for (const key of ['print','svg-export']) $(key).disabled=!state.nodes.length||cache.incomplete||conflicts.size>0||crossed;
   const crowded=state.nodes.some((a,i)=>state.nodes.slice(i+1).some(b=>
     Math.abs(a.x-b.x)<(blockWidth(a)+blockWidth(b))/2&&Math.abs(a.y-b.y)<blockHeight()));
-  const message=storageNotice ? [notice,storageNotice].filter(Boolean).join(' ') : notice || (route?t('pathHint'):
+  const message=storageNotice ? [notice,storageNotice].filter(Boolean).join(' ') : cache.incomplete ? t('routeLimit') : notice || (route?t('pathHint'):
     mode==='link'?t('exitHint'):
     mode==='bend'?t('segmentHint'):
     drag?.blocked?t('busyCell',{cell:gridAddress(drag.cell)}):

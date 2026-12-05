@@ -180,5 +180,6 @@
   "lineCount": {
     "one": "{n} connector",
     "other": "{n} connectors"
-  }
+  },
+  "routeLimit": "Routing limit reached. Some connectors could not be verified. Split the diagram across sheets before exporting."
 }

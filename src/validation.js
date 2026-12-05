@@ -16,6 +16,7 @@ function normalized(data) {
   });
   const edges = data.edges.map(e => {
     if (!e || !validId(e.id) || edgeIds.has(e.id) || !ids.has(e.from) || !['bottom','left','right'].includes(e.port) ||
+      (e.segmentRoute!==undefined && typeof e.segmentRoute!=='boolean') || (e.join && e.to!=null) ||
       typeof e.label !== 'string' || e.label.length > 24 || !Array.isArray(e.points) || e.points.length > MAX_ROUTE_POINTS ||
       !e.points.every(p => Array.isArray(p) && p.length===2 && number(p[0],W) && number(p[1],H)) ||
       (e.join ? !edgeIds.has(e.join.id) || !number(e.join.t,1) || !Number.isInteger(e.join.segment) || e.join.segment < 0
@@ -53,6 +54,8 @@ function normalizedProject(data) {
     if (typeof sheet?.id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(sheet.id)||ids.has(sheet.id))
       throw new Error(t('badSheet'));
     ids.add(sheet.id);
+    if ((sheet.col!==undefined || sheet.row!==undefined) && (!validSheetCoord(sheet.col)||!validSheetCoord(sheet.row))) throw new Error(t('badSheet'));
+    if (sheet.name!==undefined && typeof sheet.name!=='string') throw new Error(t('badSheet'));
     const name=typeof sheet.name==='string'?sheet.name.trim().slice(0,48):'';
     return {id:sheet.id,name:name||t('sheetNumber',{number:i+1}),col:sheet.col,row:sheet.row,model:normalized(sheet.model)};
   });

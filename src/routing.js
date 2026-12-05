@@ -10,6 +10,7 @@ function autoRoute(a,b,from,to,port,context=null) {
     ...sidePositions.map(x=>[a,[x,a[1]],[x,b[1]],b])
   ];
   const score=p=>{
+    spendChecks(state.nodes.length*p.length);
     const cells=state.nodes.filter(n=>crossing(p,n,7)).length;
     const full=context?simplify([context.start,...p,context.end]):null;
     const conflicts=context?context.peers.filter(([other,q])=>linesConflict(context.edge,full,other,q)).length:0;
@@ -39,13 +40,28 @@ function lead(from,port,to) {
   const gap=pointAt(to,'top')[1]-pointAt(from,port)[1];
   return gap>=0?Math.min(16,gap/2):16;
 }
-const pathCache = new WeakMap();
+const pathCache = new WeakMap(), checkedPaths = new WeakMap();
+const routingLimit = Symbol('routing work limit');
+let remainingChecks = Infinity;
+function spendChecks(count) {
+  remainingChecks-=count;
+  if (remainingChecks<0) throw routingLimit;
+}
 function paths() {
   // Geometry is edited in place by pointer drags, undo and trial reroutes.
   const key=JSON.stringify([state.columns,state.rows,state.side,state.nodes.map(n=>[n.id,n.type,n.x,n.y]),state.edges]);
   const previous=pathCache.get(state);
   if (previous?.key===key) return previous.paths;
-  const result=buildPaths(buildPaths());
+  const baseline=new Map(), result=new Map();
+  remainingChecks=350000;
+  try {
+    buildPaths(null,baseline);
+    buildPaths(baseline,result);
+  } catch(error) {
+    if (error!==routingLimit) throw error;
+    result.incomplete=true;
+    for (const [id,route] of baseline) if (!result.has(id)) result.set(id,route);
+  } finally { remainingChecks=Infinity; }
   pathCache.set(state,{key,paths:result});
   return result;
 }
@@ -80,8 +96,7 @@ function routeOrder() {
   for (const e of ranked) visit(e);
   return ordered;
 }
-function buildPaths(baseline=null) {
-  const cache=new Map();
+function buildPaths(baseline=null,cache=new Map()) {
   for (const e of routeOrder()) {
     const from=node(e.from);
     if (!from) continue;
@@ -89,7 +104,7 @@ function buildPaths(baseline=null) {
     const start=pointAt(from,port);
     const to=e.to&&node(e.to);
     const distance=lead(from,port,to);
-    const a=pointAt(from,port,port==='bottom'?distance:16);
+    const a=pointAt(from,port,port==='bottom'?distance:16).map((v,i)=>limit(v,0,i?H:W));
     const target=e.join ? cache.get(e.join.id) : null;
     let b,end,joinAxis;
     if (to) {
@@ -144,6 +159,7 @@ function manual(start,end,points,port,joinAxis) {
   return p;
 }
 function linesConflict(e,p,f,q) {
+  spendChecks((p.length-1)*(q.length-1));
   const sameExit=e.from===f.from&&effectivePort(e)===effectivePort(f);
   const sameEntry=e.to&&e.to===f.to;
   const near=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<=21;
@@ -160,14 +176,21 @@ function linesConflict(e,p,f,q) {
   return false;
 }
 function routeConflicts(cache=paths()) {
+  if (checkedPaths.has(cache)) return checkedPaths.get(cache);
   const conflicts=new Set(), edges=state.edges.filter(e=>cache.has(e.id));
+  remainingChecks=350000;
+  try {
   for (let i=0;i<edges.length;i++) for (let j=i+1;j<edges.length;j++) {
     const [e,f]=[edges[i],edges[j]];
     if (linesConflict(e,cache.get(e.id),f,cache.get(f.id))) conflicts.add(e.id+'|'+f.id);
   }
+  } catch(error) {
+    if (error!==routingLimit) throw error;
+    cache.incomplete=true;
+  } finally { remainingChecks=Infinity; }
+  checkedPaths.set(cache,conflicts);
   return conflicts;
 }
-function hasNewConflicts(before) {return [...routeConflicts()].some(pair=>!before.has(pair));}
 function positionIssues() {
   const cache=paths(), issues=[];
   for (const pair of routeConflicts(cache)) {
@@ -182,6 +205,7 @@ function positionIssues() {
         issues.push({key:'block:'+e.id+'|'+n.id,edges:[e.id],block:n.id});
     }
   }
+  if(cache.incomplete) issues.push({key:'limit',edges:[]});
   return issues;
 }
 function repairMovedRoutes(moved,previousIssues) {
@@ -192,9 +216,11 @@ function repairMovedRoutes(moved,previousIssues) {
   }
   const newIssues=()=>positionIssues().filter(issue=>!prior.has(issue.key));
   let issues=newIssues(), rerouted=0;
+  let trials=0;
   while (issues.length) {
     const ids=new Set(issues.flatMap(issue=>issue.edges.filter(id=>affected.has(id)||moved.has(issue.block))));
     const candidates=state.edges.filter(e=>ids.has(e.id)&&e.points.length);
+    if ((trials+=candidates.length+1)>16) break;
     let best=null, bestIssues=issues;
     for (const e of candidates) {
       const points=e.points;

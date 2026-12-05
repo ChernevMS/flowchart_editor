@@ -5,12 +5,12 @@ function pushHistory(item) {
 function remember(previous=copy(state)) {pushHistory({sheet:project.active,model:previous});}
 
 function change(fn,{checkRoutes=false,movedBlocks,done}={}) {
-  const previous=copy(state), before=checkRoutes?routeConflicts():null;
+  const previous=copy(state), before=checkRoutes?new Set(positionIssues().map(issue=>issue.key)):null;
   const beforeMove=movedBlocks?positionIssues():null;
   fn();
   useGrid();
   const placement=beforeMove&&repairMovedRoutes(new Set(movedBlocks),beforeMove);
-  if ((before&&hasNewConflicts(before))||placement?.issues.length) {
+  if ((before&&positionIssues().some(issue=>issue.key==='limit'||!before.has(issue.key)))||placement?.issues.length) {
     setModel(previous); notice=t('invalidRoute'); redraw(); return false;
   }
   remember(previous);

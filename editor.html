@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FTECBU40JA+L5IFyZ2SGc9dBNU4eA16Sf9HDUP7T+OE='; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-J6BXXs3FoW2rvjkqrXgLlfLnZsEZ/3InNCKi4O8ZR7E='; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -96,6 +96,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
 @media(min-width:651px){html,body{overflow:hidden}}
 .zoom-percent{min-width:4ch;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .language-setting{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:15px;color:var(--muted)}.language-setting select{max-width:65%}
+#print-page{display:none}
+@page{size:A4 portrait;margin:0}
+@media print{body:has(#print-page)>:not(#print-page){display:none!important}#print-page{display:block}#print-page svg{display:block;width:210mm;height:296mm}}
 </style>
 </head>
 <body>
@@ -167,7 +170,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
   </aside>
 </main>
 <script>'use strict';
-const translations={"ru":{"file":"Файл","open":"Открыть проект","save":"Сохранить проект","svgHint":"Скачать векторное изображение","print":"Печать / PDF","projectFile":"Файл проекта","thumbnails":"Миниатюры листов","sheets":"Листы","addSheet":"Добавить лист","addBlock":"Добавить блок","connect":"↳ Соединить","clear":"Очистить лист","doubleClick":"Двойной щелчок","editHint":"открывает редактирование текста блока.","shortcuts":"Горячие клавиши","multiKey":"Shift + щелчок или рамка — выделить несколько","copyKey":"⌘ / Ctrl + C, V — копировать и вставить","connectKey":"D — соединить","cancelKey":"Esc — отменить прокладку","deleteKey":"Delete — удалить","undoKey":"⌘ / Ctrl + Z — отменить","redoKey":"⌘ / Ctrl + Shift + Z — вернуть","projectSheets":"Листы проекта","undo":"Отменить","redo":"Вернуть","a4":"Лист A4 · книжный","zoomOut":"Уменьшить","fitHint":"Уместить активный лист","fit":"Весь лист","fitAllHint":"Уместить все листы","fitAll":"Все листы","zoomIn":"Увеличить","flowchart":"Блок-схема","sheet":"Лист","terminator":"Начало / конец","start":"Начало","process":"Действие","decision":"Условие","conditionText":"Условие?","io":"Ввод / вывод","inputData":"Ввод данных","predefined":"Подпрограмма","connector":"Соединитель","input":"Ввод input","outputInput":"Вывод input","output":"Вывод output","freeMemory":"Освобождение\nпамяти","yes":"Да","no":"Нет","sheetNumber":"Лист {number}","routing":"Прокладка линии","finishHint":"Щёлкни по блоку или существующей линии, чтобы закончить. Для изгиба щёлкни по свободному месту на листе.","removeTurn":"Убрать последний поворот","cancelRoute":"Отменить прокладку","addingBend":"Добавление изгиба","bendHint":"Щёлкни по участку стрелки или потяни его в нужную сторону.","cancelBend":"Отменить добавление","selectedCount":"Выделено блоков: {count}","groupMove":"Перетащи любой из выделенных блоков, чтобы переместить всю группу.","copyBlocks":"Копировать блоки","pasteBlocks":"Вставить блоки","removeBlocks":"Удалить блоки","cell":"Ячейка на листе","offGrid":"Вне сетки","blockText":"Текст блока","textLong":"Сократи текст, чтобы он полностью поместился в блоке.","newLine":"Для второй строки нажми Enter.","shape":"Форма","connectTo":"Соединить с…","copyBlock":"Копировать блок","removeBlock":"Удалить блок","edge":"Соединение","label":"Подпись","labelExample":"Например, Да","decisionPort":"Выход из ромба","bottom":"Снизу","left":"Слева","right":"Справа","noLabel":"Без подписи","dragHandles":"Перетаскивай квадратные маркеры, чтобы двигать участки линии.","addBend":"Добавить изгиб","reroute":"Переложить линию","automatic":"Автоматический маршрут","deleteLine":"Удалить линию","tipHint":"Наконечник появляется, если хотя бы один участок идёт влево или вверх.","startLine":"Начало линии","portHint":"Выбери выход блока. Круглые точки показывают, откуда можно начать линию.","sheetName":"Название листа","earlier":"← Раньше","later":"Позже →","deleteSheet":"Удалить лист","columns":"Столбцы","rows":"Строки","applySize":"Применить размер","addressGrid":"Буквы и номера на листе","snap":"Строгая привязка к сетке","align":"Выровнять все блоки","snapHint":"В режиме строгой привязки центр блока встаёт в ячейку. В каждой ячейке помещается один блок.","sidePorts":"Боковые выходы из ромба","portRules":"У остальных блоков выход снизу. Линия входит в следующий блок сверху. Наконечник нужен при движении влево или вверх.","printSheet":"Лист для печати","openedConflicts":"Проект открыт. Разведи отмеченные линии, чтобы сохранить SVG или PDF.","opened":"Проект открыт.","invalidFile":"В файле нет проекта редактора.","sizeError":"Файл проекта слишком большой.","jsonName":"Блок-схемы.json","svgName":"Блок-схема.svg","line":"Линия","lineLabel":"Линия: {label}","dragX":"Перетащить влево или вправо","dragY":"Перетащить вверх или вниз","groupBlocked":"Группа не помещается в эти ячейки.","bendLimit":"Достигнут предел изгибов этой линии.","longerSegment":"Выбери более длинный участок для изгиба.","moveFailed":"Здесь стрелки пересекаются или проходят через блок. Блоки возвращены на прежние места.","rerouted":"Маршруты перестроены с учётом новых позиций блоков.","cellLastFree":"Ячейка {cell} занята. Блок остался в последней свободной позиции.","thumbDrag":"{name} · перетащи, чтобы изменить порядок","sheetDrag":"{name} · перетащи в ячейку","invalidProject":"Файл не похож на проект редактора.","badGrid":"Недопустимый размер сетки.","badSettings":"Некорректные параметры листа.","badBlock":"В проекте есть некорректный блок.","badEdge":"В проекте есть некорректное соединение.","badSheets":"В проекте некорректный список листов.","badSheet":"В проекте есть некорректный лист.","invalidRoute":"Изменение создало бы пересечение линий. Выбери другой маршрут.","pathHint":"Щёлкни по листу для поворота, по блоку или линии — для завершения.","exitHint":"Выбери точку выхода или щёлкни по блоку, чтобы начать снизу.","segmentHint":"Щёлкни по участку стрелки или потяни его, чтобы добавить изгиб.","busyCell":"Ячейка {cell} занята.","cellAt":"Ячейка {cell}","overlap":"Блоки перекрываются. Раздвинь их, чтобы сохранить читаемость.","crossings":"Линии пересекаются. Разведи их, чтобы сохранить SVG или PDF.","blockCrossing":"Линия проходит через блок. Выбери линию и нажми «Переложить линию».","arrowTip":"Есть ход влево или вверх. Наконечник добавлен.","noTip":"Все участки идут вниз или вправо. Наконечник не нужен.","copied":"Скопировано блоков: {count}","objectLimit":"Достигнут предел объектов на листе.","pasteSpace":"Для вставки группы нужно больше свободного места на листе.","alignLimit":"В сетке {cells} ячеек. Чтобы выровнять схему, оставь не больше {cells} блоков.","aligned":"Блоки выровнены по сетке.","gridCapacity":"В сетке {cells} ячеек, а на листе {nodes} блоков. Увеличь число строк или столбцов.","noCell":"Нет свободной ячейки. Освободи место или отключи строгую привязку.","recovered":"Восстановлена резервная копия.","damaged":"Автосохранение повреждено.","paused":"Автосохранение приостановлено. Сохраните проект в отдельный файл.","conflict":"Проект изменён в другом окне. Сохраните свою копию.","saveError":"Не удалось сохранить проект.","cancel":"Отмена","quitUnsaved":"Выйти без сохранения","chooseProject":"Выбери JSON-файл, сохранённый в редакторе блок-схем.","openError":"Не удалось открыть проект","svgSaved":"SVG сохранён.","saved":"Проект сохранён.","fileError":"Не удалось сохранить файл","printError":"Не удалось подготовить лист","about":"О приложении","quit":"Завершить","openMenu":"Открыть проект…","saveMenu":"Сохранить проект…","svgMenu":"Экспортировать SVG…","printMenu":"Печать / PDF…","edit":"Правка","cut":"Вырезать","copy":"Копировать","paste":"Вставить","selectAll":"Выделить всё","invalidMessage":"Некорректный запрос редактора.","eightMB":"Файл проекта больше 8 МБ.","pdfError":"Не удалось создать PDF со схемой.","language":"Язык","system":"Системный","zoom":"Масштаб","blockCount":{"one":"{n} блок","few":"{n} блока","many":"{n} блоков","other":"{n} блока"},"lineCount":{"one":"{n} линия","few":"{n} линии","many":"{n} линий","other":"{n} линии"}},"en":{"file":"File","open":"Open project","save":"Save project","svgHint":"Download vector image","print":"Print / PDF","projectFile":"Project file","thumbnails":"Sheet thumbnails","sheets":"Sheets","addSheet":"Add sheet","addBlock":"Add block","connect":"↳ Connect","clear":"Clear sheet","doubleClick":"Double-click","editHint":"to edit the text of a block.","shortcuts":"Keyboard shortcuts","multiKey":"Shift-click or drag a box to select several blocks","copyKey":"⌘ / Ctrl + C, V — copy and paste","connectKey":"D — connect","cancelKey":"Esc — cancel routing","deleteKey":"Delete — delete selection","undoKey":"⌘ / Ctrl + Z — undo","redoKey":"⌘ / Ctrl + Shift + Z — redo","projectSheets":"Project sheets","undo":"Undo","redo":"Redo","a4":"A4 sheet · portrait","zoomOut":"Zoom out","fitHint":"Fit active sheet","fit":"Fit sheet","fitAllHint":"Fit all sheets","fitAll":"Fit all","zoomIn":"Zoom in","flowchart":"Flowchart","sheet":"Sheet","terminator":"Terminator","start":"Start","process":"Process","decision":"Decision","conditionText":"Condition?","io":"Input/Output","inputData":"Input data","predefined":"Predefined Process","connector":"Connector","input":"Read input","outputInput":"Display input","output":"Display output","freeMemory":"Free\nmemory","yes":"Yes","no":"No","sheetNumber":"Sheet {number}","routing":"Routing connector","finishHint":"Click a block or an existing connector to finish. Click an empty spot to add a bend.","removeTurn":"Remove last bend","cancelRoute":"Cancel routing","addingBend":"Adding a bend","bendHint":"Click or drag a connector segment.","cancelBend":"Cancel bend","selectedCount":"Selected blocks: {count}","groupMove":"Drag any selected block to move the group.","copyBlocks":"Copy blocks","pasteBlocks":"Paste blocks","removeBlocks":"Delete blocks","cell":"Sheet cell","offGrid":"Off grid","blockText":"Block text","textLong":"Shorten the text to fit it inside the block.","newLine":"Press Enter for a second line.","shape":"Shape","connectTo":"Connect to…","copyBlock":"Copy block","removeBlock":"Delete block","edge":"Connection","label":"Label","labelExample":"For example, Yes","decisionPort":"Decision exit","bottom":"Bottom","left":"Left","right":"Right","noLabel":"No label","dragHandles":"Drag the square handles to move connector segments.","addBend":"Add bend","reroute":"Reroute connector","automatic":"Automatic route","deleteLine":"Delete connector","tipHint":"An arrowhead appears when a segment points left or up.","startLine":"Connector origin","portHint":"Select an exit on a block. The circles show available ports.","sheetName":"Sheet name","earlier":"← Earlier","later":"Later →","deleteSheet":"Delete sheet","columns":"Columns","rows":"Rows","applySize":"Apply size","addressGrid":"Show row and column labels","snap":"Snap to grid","align":"Align all blocks","snapHint":"Snap to grid centers each block in a cell. Each cell holds one block.","sidePorts":"Side exits on decisions","portRules":"Other blocks connect from the bottom and receive connections at the top. Leftward and upward paths have arrowheads.","printSheet":"Print sheet","openedConflicts":"Project opened. Separate the highlighted connectors before exporting SVG or PDF.","opened":"Project opened.","invalidFile":"The file does not contain a flowchart project.","sizeError":"The project exceeds the file size limit.","jsonName":"Flowcharts.json","svgName":"Flowchart.svg","line":"Connector","lineLabel":"Connector: {label}","dragX":"Drag left or right","dragY":"Drag up or down","groupBlocked":"The group does not fit in these cells.","bendLimit":"This connector has reached its bend limit.","longerSegment":"Choose a longer segment for the bend.","moveFailed":"The move would cross a connector or block. The blocks have been returned to their previous positions.","rerouted":"Connectors were rerouted around the moved blocks.","cellLastFree":"Cell {cell} is occupied. The block stayed in its last available position.","thumbDrag":"{name} · drag to reorder","sheetDrag":"{name} · drag to a cell","invalidProject":"Invalid flowchart project.","badGrid":"Invalid grid dimensions.","badSettings":"Invalid sheet settings.","badBlock":"The project contains an invalid block.","badEdge":"The project contains an invalid connection.","badSheets":"Invalid sheet list.","badSheet":"The project contains an invalid sheet.","invalidRoute":"The change would create a crossing. Choose a different route.","pathHint":"Click the sheet to add a bend, or a block or connector to finish.","exitHint":"Select a port or click a block to start at its bottom exit.","segmentHint":"Click or drag a connector segment to add a bend.","busyCell":"Cell {cell} is occupied.","cellAt":"Cell {cell}","overlap":"Blocks overlap. Move them apart for readability.","crossings":"Connectors cross. Separate them before exporting SVG or PDF.","blockCrossing":"A connector crosses a block. Select it and choose Reroute connector.","arrowTip":"A segment goes left or up. An arrowhead was added.","noTip":"Every segment goes down or right. No arrowhead is needed.","copied":"Copied blocks: {count}","objectLimit":"The sheet has reached its object limit.","pasteSpace":"The group needs more space on the sheet.","alignLimit":"The grid has {cells} cells. Keep at most {cells} blocks to align the sheet.","aligned":"Blocks aligned to the grid.","gridCapacity":"The grid has {cells} cells for {nodes} blocks. Add rows or columns.","noCell":"No free cell. Clear space or turn off snap to grid.","recovered":"Recovered the project from a backup.","damaged":"The autosave is damaged.","paused":"Autosave is paused. Save your project to a separate file.","conflict":"Another window changed this project. Save your own copy.","saveError":"Could not save the project.","cancel":"Cancel","quitUnsaved":"Quit without saving","chooseProject":"Choose a Flowchart Editor JSON project.","openError":"Could not open the project","svgSaved":"SVG saved.","saved":"Project saved.","fileError":"Could not save the file","printError":"Could not prepare the sheet","about":"About Flowchart Editor","quit":"Quit","openMenu":"Open project…","saveMenu":"Save project…","svgMenu":"Export SVG…","printMenu":"Print / PDF…","edit":"Edit","cut":"Cut","copy":"Copy","paste":"Paste","selectAll":"Select all","invalidMessage":"Invalid editor request.","eightMB":"The project exceeds 8 MiB.","pdfError":"Could not create a PDF of the flowchart.","language":"Language","system":"System","zoom":"Zoom","blockCount":{"one":"{n} block","other":"{n} blocks"},"lineCount":{"one":"{n} connector","other":"{n} connectors"}}};
+const translations={"ru":{"file":"Файл","open":"Открыть проект","save":"Сохранить проект","svgHint":"Скачать векторное изображение","print":"Печать / PDF","projectFile":"Файл проекта","thumbnails":"Миниатюры листов","sheets":"Листы","addSheet":"Добавить лист","addBlock":"Добавить блок","connect":"↳ Соединить","clear":"Очистить лист","doubleClick":"Двойной щелчок","editHint":"открывает редактирование текста блока.","shortcuts":"Горячие клавиши","multiKey":"Shift + щелчок или рамка — выделить несколько","copyKey":"⌘ / Ctrl + C, V — копировать и вставить","connectKey":"D — соединить","cancelKey":"Esc — отменить прокладку","deleteKey":"Delete — удалить","undoKey":"⌘ / Ctrl + Z — отменить","redoKey":"⌘ / Ctrl + Shift + Z — вернуть","projectSheets":"Листы проекта","undo":"Отменить","redo":"Вернуть","a4":"Лист A4 · книжный","zoomOut":"Уменьшить","fitHint":"Уместить активный лист","fit":"Весь лист","fitAllHint":"Уместить все листы","fitAll":"Все листы","zoomIn":"Увеличить","flowchart":"Блок-схема","sheet":"Лист","terminator":"Начало / конец","start":"Начало","process":"Действие","decision":"Условие","conditionText":"Условие?","io":"Ввод / вывод","inputData":"Ввод данных","predefined":"Подпрограмма","connector":"Соединитель","input":"Ввод input","outputInput":"Вывод input","output":"Вывод output","freeMemory":"Освобождение\nпамяти","yes":"Да","no":"Нет","sheetNumber":"Лист {number}","routing":"Прокладка линии","finishHint":"Щёлкни по блоку или существующей линии, чтобы закончить. Для изгиба щёлкни по свободному месту на листе.","removeTurn":"Убрать последний поворот","cancelRoute":"Отменить прокладку","addingBend":"Добавление изгиба","bendHint":"Щёлкни по участку стрелки или потяни его в нужную сторону.","cancelBend":"Отменить добавление","selectedCount":"Выделено блоков: {count}","groupMove":"Перетащи любой из выделенных блоков, чтобы переместить всю группу.","copyBlocks":"Копировать блоки","pasteBlocks":"Вставить блоки","removeBlocks":"Удалить блоки","cell":"Ячейка на листе","offGrid":"Вне сетки","blockText":"Текст блока","textLong":"Сократи текст, чтобы он полностью поместился в блоке.","newLine":"Для второй строки нажми Enter.","shape":"Форма","connectTo":"Соединить с…","copyBlock":"Копировать блок","removeBlock":"Удалить блок","edge":"Соединение","label":"Подпись","labelExample":"Например, Да","decisionPort":"Выход из ромба","bottom":"Снизу","left":"Слева","right":"Справа","noLabel":"Без подписи","dragHandles":"Перетаскивай квадратные маркеры, чтобы двигать участки линии.","addBend":"Добавить изгиб","reroute":"Переложить линию","automatic":"Автоматический маршрут","deleteLine":"Удалить линию","tipHint":"Наконечник появляется, если хотя бы один участок идёт влево или вверх.","startLine":"Начало линии","portHint":"Выбери выход блока. Круглые точки показывают, откуда можно начать линию.","sheetName":"Название листа","earlier":"← Раньше","later":"Позже →","deleteSheet":"Удалить лист","columns":"Столбцы","rows":"Строки","applySize":"Применить размер","addressGrid":"Буквы и номера на листе","snap":"Строгая привязка к сетке","align":"Выровнять все блоки","snapHint":"В режиме строгой привязки центр блока встаёт в ячейку. В каждой ячейке помещается один блок.","sidePorts":"Боковые выходы из ромба","portRules":"У остальных блоков выход снизу. Линия входит в следующий блок сверху. Наконечник нужен при движении влево или вверх.","printSheet":"Лист для печати","openedConflicts":"Проект открыт. Разведи отмеченные линии, чтобы сохранить SVG или PDF.","opened":"Проект открыт.","invalidFile":"В файле нет проекта редактора.","sizeError":"Файл проекта слишком большой.","jsonName":"Блок-схемы.json","svgName":"Блок-схема.svg","line":"Линия","lineLabel":"Линия: {label}","dragX":"Перетащить влево или вправо","dragY":"Перетащить вверх или вниз","groupBlocked":"Группа не помещается в эти ячейки.","bendLimit":"Достигнут предел изгибов этой линии.","longerSegment":"Выбери более длинный участок для изгиба.","moveFailed":"Здесь стрелки пересекаются или проходят через блок. Блоки возвращены на прежние места.","rerouted":"Маршруты перестроены с учётом новых позиций блоков.","cellLastFree":"Ячейка {cell} занята. Блок остался в последней свободной позиции.","thumbDrag":"{name} · перетащи, чтобы изменить порядок","sheetDrag":"{name} · перетащи в ячейку","invalidProject":"Файл не похож на проект редактора.","badGrid":"Недопустимый размер сетки.","badSettings":"Некорректные параметры листа.","badBlock":"В проекте есть некорректный блок.","badEdge":"В проекте есть некорректное соединение.","badSheets":"В проекте некорректный список листов.","badSheet":"В проекте есть некорректный лист.","invalidRoute":"Изменение создало бы пересечение линий. Выбери другой маршрут.","pathHint":"Щёлкни по листу для поворота, по блоку или линии — для завершения.","exitHint":"Выбери точку выхода или щёлкни по блоку, чтобы начать снизу.","segmentHint":"Щёлкни по участку стрелки или потяни его, чтобы добавить изгиб.","busyCell":"Ячейка {cell} занята.","cellAt":"Ячейка {cell}","overlap":"Блоки перекрываются. Раздвинь их, чтобы сохранить читаемость.","crossings":"Линии пересекаются. Разведи их, чтобы сохранить SVG или PDF.","blockCrossing":"Линия проходит через блок. Выбери линию и нажми «Переложить линию».","arrowTip":"Есть ход влево или вверх. Наконечник добавлен.","noTip":"Все участки идут вниз или вправо. Наконечник не нужен.","copied":"Скопировано блоков: {count}","objectLimit":"Достигнут предел объектов на листе.","pasteSpace":"Для вставки группы нужно больше свободного места на листе.","alignLimit":"В сетке {cells} ячеек. Чтобы выровнять схему, оставь не больше {cells} блоков.","aligned":"Блоки выровнены по сетке.","gridCapacity":"В сетке {cells} ячеек, а на листе {nodes} блоков. Увеличь число строк или столбцов.","noCell":"Нет свободной ячейки. Освободи место или отключи строгую привязку.","recovered":"Восстановлена резервная копия.","damaged":"Автосохранение повреждено.","paused":"Автосохранение приостановлено. Сохраните проект в отдельный файл.","conflict":"Проект изменён в другом окне. Сохраните свою копию.","saveError":"Не удалось сохранить проект.","cancel":"Отмена","quitUnsaved":"Выйти без сохранения","chooseProject":"Выбери JSON-файл, сохранённый в редакторе блок-схем.","openError":"Не удалось открыть проект","svgSaved":"SVG сохранён.","saved":"Проект сохранён.","fileError":"Не удалось сохранить файл","printError":"Не удалось подготовить лист","about":"О приложении","quit":"Завершить","openMenu":"Открыть проект…","saveMenu":"Сохранить проект…","svgMenu":"Экспортировать SVG…","printMenu":"Печать / PDF…","edit":"Правка","cut":"Вырезать","copy":"Копировать","paste":"Вставить","selectAll":"Выделить всё","invalidMessage":"Некорректный запрос редактора.","eightMB":"Файл проекта больше 8 МБ.","pdfError":"Не удалось создать PDF со схемой.","language":"Язык","system":"Системный","zoom":"Масштаб","blockCount":{"one":"{n} блок","few":"{n} блока","many":"{n} блоков","other":"{n} блока"},"lineCount":{"one":"{n} линия","few":"{n} линии","many":"{n} линий","other":"{n} линии"},"routeLimit":"Достигнут предел расчёта маршрутов. Часть линий не проверена. Разделите схему на несколько листов перед экспортом."},"en":{"file":"File","open":"Open project","save":"Save project","svgHint":"Download vector image","print":"Print / PDF","projectFile":"Project file","thumbnails":"Sheet thumbnails","sheets":"Sheets","addSheet":"Add sheet","addBlock":"Add block","connect":"↳ Connect","clear":"Clear sheet","doubleClick":"Double-click","editHint":"to edit the text of a block.","shortcuts":"Keyboard shortcuts","multiKey":"Shift-click or drag a box to select several blocks","copyKey":"⌘ / Ctrl + C, V — copy and paste","connectKey":"D — connect","cancelKey":"Esc — cancel routing","deleteKey":"Delete — delete selection","undoKey":"⌘ / Ctrl + Z — undo","redoKey":"⌘ / Ctrl + Shift + Z — redo","projectSheets":"Project sheets","undo":"Undo","redo":"Redo","a4":"A4 sheet · portrait","zoomOut":"Zoom out","fitHint":"Fit active sheet","fit":"Fit sheet","fitAllHint":"Fit all sheets","fitAll":"Fit all","zoomIn":"Zoom in","flowchart":"Flowchart","sheet":"Sheet","terminator":"Terminator","start":"Start","process":"Process","decision":"Decision","conditionText":"Condition?","io":"Input/Output","inputData":"Input data","predefined":"Predefined Process","connector":"Connector","input":"Read input","outputInput":"Display input","output":"Display output","freeMemory":"Free\nmemory","yes":"Yes","no":"No","sheetNumber":"Sheet {number}","routing":"Routing connector","finishHint":"Click a block or an existing connector to finish. Click an empty spot to add a bend.","removeTurn":"Remove last bend","cancelRoute":"Cancel routing","addingBend":"Adding a bend","bendHint":"Click or drag a connector segment.","cancelBend":"Cancel bend","selectedCount":"Selected blocks: {count}","groupMove":"Drag any selected block to move the group.","copyBlocks":"Copy blocks","pasteBlocks":"Paste blocks","removeBlocks":"Delete blocks","cell":"Sheet cell","offGrid":"Off grid","blockText":"Block text","textLong":"Shorten the text to fit it inside the block.","newLine":"Press Enter for a second line.","shape":"Shape","connectTo":"Connect to…","copyBlock":"Copy block","removeBlock":"Delete block","edge":"Connection","label":"Label","labelExample":"For example, Yes","decisionPort":"Decision exit","bottom":"Bottom","left":"Left","right":"Right","noLabel":"No label","dragHandles":"Drag the square handles to move connector segments.","addBend":"Add bend","reroute":"Reroute connector","automatic":"Automatic route","deleteLine":"Delete connector","tipHint":"An arrowhead appears when a segment points left or up.","startLine":"Connector origin","portHint":"Select an exit on a block. The circles show available ports.","sheetName":"Sheet name","earlier":"← Earlier","later":"Later →","deleteSheet":"Delete sheet","columns":"Columns","rows":"Rows","applySize":"Apply size","addressGrid":"Show row and column labels","snap":"Snap to grid","align":"Align all blocks","snapHint":"Snap to grid centers each block in a cell. Each cell holds one block.","sidePorts":"Side exits on decisions","portRules":"Other blocks connect from the bottom and receive connections at the top. Leftward and upward paths have arrowheads.","printSheet":"Print sheet","openedConflicts":"Project opened. Separate the highlighted connectors before exporting SVG or PDF.","opened":"Project opened.","invalidFile":"The file does not contain a flowchart project.","sizeError":"The project exceeds the file size limit.","jsonName":"Flowcharts.json","svgName":"Flowchart.svg","line":"Connector","lineLabel":"Connector: {label}","dragX":"Drag left or right","dragY":"Drag up or down","groupBlocked":"The group does not fit in these cells.","bendLimit":"This connector has reached its bend limit.","longerSegment":"Choose a longer segment for the bend.","moveFailed":"The move would cross a connector or block. The blocks have been returned to their previous positions.","rerouted":"Connectors were rerouted around the moved blocks.","cellLastFree":"Cell {cell} is occupied. The block stayed in its last available position.","thumbDrag":"{name} · drag to reorder","sheetDrag":"{name} · drag to a cell","invalidProject":"Invalid flowchart project.","badGrid":"Invalid grid dimensions.","badSettings":"Invalid sheet settings.","badBlock":"The project contains an invalid block.","badEdge":"The project contains an invalid connection.","badSheets":"Invalid sheet list.","badSheet":"The project contains an invalid sheet.","invalidRoute":"The change would create a crossing. Choose a different route.","pathHint":"Click the sheet to add a bend, or a block or connector to finish.","exitHint":"Select a port or click a block to start at its bottom exit.","segmentHint":"Click or drag a connector segment to add a bend.","busyCell":"Cell {cell} is occupied.","cellAt":"Cell {cell}","overlap":"Blocks overlap. Move them apart for readability.","crossings":"Connectors cross. Separate them before exporting SVG or PDF.","blockCrossing":"A connector crosses a block. Select it and choose Reroute connector.","arrowTip":"A segment goes left or up. An arrowhead was added.","noTip":"Every segment goes down or right. No arrowhead is needed.","copied":"Copied blocks: {count}","objectLimit":"The sheet has reached its object limit.","pasteSpace":"The group needs more space on the sheet.","alignLimit":"The grid has {cells} cells. Keep at most {cells} blocks to align the sheet.","aligned":"Blocks aligned to the grid.","gridCapacity":"The grid has {cells} cells for {nodes} blocks. Add rows or columns.","noCell":"No free cell. Clear space or turn off snap to grid.","recovered":"Recovered the project from a backup.","damaged":"The autosave is damaged.","paused":"Autosave is paused. Save your project to a separate file.","conflict":"Another window changed this project. Save your own copy.","saveError":"Could not save the project.","cancel":"Cancel","quitUnsaved":"Quit without saving","chooseProject":"Choose a Flowchart Editor JSON project.","openError":"Could not open the project","svgSaved":"SVG saved.","saved":"Project saved.","fileError":"Could not save the file","printError":"Could not prepare the sheet","about":"About Flowchart Editor","quit":"Quit","openMenu":"Open project…","saveMenu":"Save project…","svgMenu":"Export SVG…","printMenu":"Print / PDF…","edit":"Edit","cut":"Cut","copy":"Copy","paste":"Paste","selectAll":"Select all","invalidMessage":"Invalid editor request.","eightMB":"The project exceeds 8 MiB.","pdfError":"Could not create a PDF of the flowchart.","language":"Language","system":"System","zoom":"Zoom","blockCount":{"one":"{n} block","other":"{n} blocks"},"lineCount":{"one":"{n} connector","other":"{n} connectors"},"routeLimit":"Routing limit reached. Some connectors could not be verified. Split the diagram across sheets before exporting."}};
 // Platform-specific calls terminate here. The browser adapter requires no bridge.
 const native = window.flowchartHost;
 const tauri = window.__TAURI__;
@@ -189,6 +192,19 @@ if (!Array.prototype.at) Object.defineProperty(Array.prototype,'at',{
     return this[index < 0 ? this.length + index : index];
   }
 });
+
+function desktopMenu(action) {
+  if (['ru','en','system'].includes(action)) setLanguage(action);
+  else if (['copy','paste','selectAll'].includes(action)) {
+    if (!selectionCommand(action)) document.execCommand(action);
+  } else if (action==='undo'||action==='redo') historyFromMenu(action==='redo');
+  else if (['open','save','svg-export','print','add-sheet'].includes(action)) $(action).click();
+}
+async function closeDesktopWindow() {
+  await flushSave();
+  if ((dirty && (storageLocked || storageNotice)) && !confirm(t('quitUnsaved')+'?')) return;
+  await platform.command('close');
+}
 
 function initialLanguage() {
   if (native) return native.language;
@@ -449,6 +465,7 @@ function normalized(data) {
   });
   const edges = data.edges.map(e => {
     if (!e || !validId(e.id) || edgeIds.has(e.id) || !ids.has(e.from) || !['bottom','left','right'].includes(e.port) ||
+      (e.segmentRoute!==undefined && typeof e.segmentRoute!=='boolean') || (e.join && e.to!=null) ||
       typeof e.label !== 'string' || e.label.length > 24 || !Array.isArray(e.points) || e.points.length > MAX_ROUTE_POINTS ||
       !e.points.every(p => Array.isArray(p) && p.length===2 && number(p[0],W) && number(p[1],H)) ||
       (e.join ? !edgeIds.has(e.join.id) || !number(e.join.t,1) || !Number.isInteger(e.join.segment) || e.join.segment < 0
@@ -486,6 +503,8 @@ function normalizedProject(data) {
     if (typeof sheet?.id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(sheet.id)||ids.has(sheet.id))
       throw new Error(t('badSheet'));
     ids.add(sheet.id);
+    if ((sheet.col!==undefined || sheet.row!==undefined) && (!validSheetCoord(sheet.col)||!validSheetCoord(sheet.row))) throw new Error(t('badSheet'));
+    if (sheet.name!==undefined && typeof sheet.name!=='string') throw new Error(t('badSheet'));
     const name=typeof sheet.name==='string'?sheet.name.trim().slice(0,48):'';
     return {id:sheet.id,name:name||t('sheetNumber',{number:i+1}),col:sheet.col,row:sheet.row,model:normalized(sheet.model)};
   });
@@ -601,12 +620,12 @@ function pushHistory(item) {
 function remember(previous=copy(state)) {pushHistory({sheet:project.active,model:previous});}
 
 function change(fn,{checkRoutes=false,movedBlocks,done}={}) {
-  const previous=copy(state), before=checkRoutes?routeConflicts():null;
+  const previous=copy(state), before=checkRoutes?new Set(positionIssues().map(issue=>issue.key)):null;
   const beforeMove=movedBlocks?positionIssues():null;
   fn();
   useGrid();
   const placement=beforeMove&&repairMovedRoutes(new Set(movedBlocks),beforeMove);
-  if ((before&&hasNewConflicts(before))||placement?.issues.length) {
+  if ((before&&positionIssues().some(issue=>issue.key==='limit'||!before.has(issue.key)))||placement?.issues.length) {
     setModel(previous); notice=t('invalidRoute'); redraw(); return false;
   }
   remember(previous);
@@ -646,6 +665,7 @@ function obstacleRoute(start, end, boxes, wires, allowedContact, budget = 16000)
   const x = axis(xs,W), y = axis(ys,H);
   if (x.length*y.length>32000) return null;
   const clear = (a,b) => {
+    spendChecks(boxes.length);
     for (const box of boxes) {
       if (a[0]===b[0] ? a[0]>box.left && a[0]<box.right &&
         Math.max(a[1],b[1])>box.top && Math.min(a[1],b[1])<box.bottom :
@@ -653,6 +673,7 @@ function obstacleRoute(start, end, boxes, wires, allowedContact, budget = 16000)
         Math.max(a[0],b[0])>box.left && Math.min(a[0],b[0])<box.right) return false;
     }
     for (const wire of wires) for (let i=1;i<wire.points.length;i++) {
+      spendChecks(1);
       const contact=segmentContact(a,b,wire.points[i-1],wire.points[i]);
       if (contact.length && !allowedContact(wire,contact)) return false;
     }
@@ -718,6 +739,7 @@ function autoRoute(a,b,from,to,port,context=null) {
     ...sidePositions.map(x=>[a,[x,a[1]],[x,b[1]],b])
   ];
   const score=p=>{
+    spendChecks(state.nodes.length*p.length);
     const cells=state.nodes.filter(n=>crossing(p,n,7)).length;
     const full=context?simplify([context.start,...p,context.end]):null;
     const conflicts=context?context.peers.filter(([other,q])=>linesConflict(context.edge,full,other,q)).length:0;
@@ -747,13 +769,28 @@ function lead(from,port,to) {
   const gap=pointAt(to,'top')[1]-pointAt(from,port)[1];
   return gap>=0?Math.min(16,gap/2):16;
 }
-const pathCache = new WeakMap();
+const pathCache = new WeakMap(), checkedPaths = new WeakMap();
+const routingLimit = Symbol('routing work limit');
+let remainingChecks = Infinity;
+function spendChecks(count) {
+  remainingChecks-=count;
+  if (remainingChecks<0) throw routingLimit;
+}
 function paths() {
   // Geometry is edited in place by pointer drags, undo and trial reroutes.
   const key=JSON.stringify([state.columns,state.rows,state.side,state.nodes.map(n=>[n.id,n.type,n.x,n.y]),state.edges]);
   const previous=pathCache.get(state);
   if (previous?.key===key) return previous.paths;
-  const result=buildPaths(buildPaths());
+  const baseline=new Map(), result=new Map();
+  remainingChecks=350000;
+  try {
+    buildPaths(null,baseline);
+    buildPaths(baseline,result);
+  } catch(error) {
+    if (error!==routingLimit) throw error;
+    result.incomplete=true;
+    for (const [id,route] of baseline) if (!result.has(id)) result.set(id,route);
+  } finally { remainingChecks=Infinity; }
   pathCache.set(state,{key,paths:result});
   return result;
 }
@@ -788,8 +825,7 @@ function routeOrder() {
   for (const e of ranked) visit(e);
   return ordered;
 }
-function buildPaths(baseline=null) {
-  const cache=new Map();
+function buildPaths(baseline=null,cache=new Map()) {
   for (const e of routeOrder()) {
     const from=node(e.from);
     if (!from) continue;
@@ -797,7 +833,7 @@ function buildPaths(baseline=null) {
     const start=pointAt(from,port);
     const to=e.to&&node(e.to);
     const distance=lead(from,port,to);
-    const a=pointAt(from,port,port==='bottom'?distance:16);
+    const a=pointAt(from,port,port==='bottom'?distance:16).map((v,i)=>limit(v,0,i?H:W));
     const target=e.join ? cache.get(e.join.id) : null;
     let b,end,joinAxis;
     if (to) {
@@ -852,6 +888,7 @@ function manual(start,end,points,port,joinAxis) {
   return p;
 }
 function linesConflict(e,p,f,q) {
+  spendChecks((p.length-1)*(q.length-1));
   const sameExit=e.from===f.from&&effectivePort(e)===effectivePort(f);
   const sameEntry=e.to&&e.to===f.to;
   const near=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<=21;
@@ -868,14 +905,21 @@ function linesConflict(e,p,f,q) {
   return false;
 }
 function routeConflicts(cache=paths()) {
+  if (checkedPaths.has(cache)) return checkedPaths.get(cache);
   const conflicts=new Set(), edges=state.edges.filter(e=>cache.has(e.id));
+  remainingChecks=350000;
+  try {
   for (let i=0;i<edges.length;i++) for (let j=i+1;j<edges.length;j++) {
     const [e,f]=[edges[i],edges[j]];
     if (linesConflict(e,cache.get(e.id),f,cache.get(f.id))) conflicts.add(e.id+'|'+f.id);
   }
+  } catch(error) {
+    if (error!==routingLimit) throw error;
+    cache.incomplete=true;
+  } finally { remainingChecks=Infinity; }
+  checkedPaths.set(cache,conflicts);
   return conflicts;
 }
-function hasNewConflicts(before) {return [...routeConflicts()].some(pair=>!before.has(pair));}
 function positionIssues() {
   const cache=paths(), issues=[];
   for (const pair of routeConflicts(cache)) {
@@ -890,6 +934,7 @@ function positionIssues() {
         issues.push({key:'block:'+e.id+'|'+n.id,edges:[e.id],block:n.id});
     }
   }
+  if(cache.incomplete) issues.push({key:'limit',edges:[]});
   return issues;
 }
 function repairMovedRoutes(moved,previousIssues) {
@@ -900,9 +945,11 @@ function repairMovedRoutes(moved,previousIssues) {
   }
   const newIssues=()=>positionIssues().filter(issue=>!prior.has(issue.key));
   let issues=newIssues(), rerouted=0;
+  let trials=0;
   while (issues.length) {
     const ids=new Set(issues.flatMap(issue=>issue.edges.filter(id=>affected.has(id)||moved.has(issue.block))));
     const candidates=state.edges.filter(e=>ids.has(e.id)&&e.points.length);
+    if ((trials+=candidates.length+1)>16) break;
     let best=null, bestIssues=issues;
     for (const e of candidates) {
       const points=e.points;
@@ -1301,10 +1348,10 @@ function updateStatus() {
     const points=cache.get(e.id);
     return points&&state.nodes.some(n=>n.id!==e.from&&n.id!==e.to&&crossing(points,n,0));
   });
-  for (const key of ['print','svg-export']) $(key).disabled=!state.nodes.length||conflicts.size>0||crossed;
+  for (const key of ['print','svg-export']) $(key).disabled=!state.nodes.length||cache.incomplete||conflicts.size>0||crossed;
   const crowded=state.nodes.some((a,i)=>state.nodes.slice(i+1).some(b=>
     Math.abs(a.x-b.x)<(blockWidth(a)+blockWidth(b))/2&&Math.abs(a.y-b.y)<blockHeight()));
-  const message=storageNotice ? [notice,storageNotice].filter(Boolean).join(' ') : notice || (route?t('pathHint'):
+  const message=storageNotice ? [notice,storageNotice].filter(Boolean).join(' ') : cache.incomplete ? t('routeLimit') : notice || (route?t('pathHint'):
     mode==='link'?t('exitHint'):
     mode==='bend'?t('segmentHint'):
     drag?.blocked?t('busyCell',{cell:gridAddress(drag.cell)}):
@@ -1795,16 +1842,18 @@ function load() {
       try { return parseProject(previousRaw); }
       catch { corruptPrimary = true; }
     }
+    let foundBackup=false;
     for (const key of ['previous','older']) {
       const backup = native ? draft[key] : localStorage.getItem(STORE+'.'+key);
       if (backup === null) continue;
+      foundBackup=true;
       try {
         const recovered = parseProject(backup);
         startupNotice = t('recovered');
         return recovered;
       } catch { /* Try the next generation. */ }
     }
-    if (!corruptPrimary) return newProject(example('main'));
+    if (!corruptPrimary && !foundBackup) return newProject(example('main'));
     throw new Error(t('damaged'));
   } catch (error) {
     storageLocked = true;
@@ -2112,6 +2161,15 @@ function download(type,contents,name) {
 }
 function printSheet() {
   if (native) {platform.reportAction('print', svgContent()); return;}
+  if (tauri) {
+    $('print-page')?.remove();
+    const print=control('section',{id:'print-page'},document.body);
+    print.append(drawSheetSvg('print-arrow'));
+    const style=el('style',{},print.firstElementChild);
+    style.textContent=EXPORT_STYLE;
+    window.print();
+    return;
+  }
   $('print-frame')?.remove();
   const frame=control('iframe',{id:'print-frame',title:t('printSheet')},document.body);
   frame.addEventListener('load',()=>{
@@ -2183,6 +2241,8 @@ document.addEventListener('keydown',event=>{
   }
   if (event.target.closest('textarea,input,select')) return;
   if (event.metaKey||event.ctrlKey) {
+    const fileCommand={s:'save',o:'open',p:'print',...(event.shiftKey?{e:'svg-export'}:{})}[event.key.toLowerCase()];
+    if (fileCommand) {event.preventDefault();$(fileCommand).click();return;}
     if (event.key.toLowerCase()==='n') {event.preventDefault();addSheet();return;}
     const action={a:'selectAll',c:'copy',v:'paste'}[event.key.toLowerCase()];
     if (action&&selectionCommand(action)) {event.preventDefault();return;}
@@ -2225,6 +2285,8 @@ new ResizeObserver(()=>{if(fitted) fit();}).observe(viewport);
 $('language').addEventListener('change',event=>setLanguage(event.target.value));
 window.addEventListener('languagechange',()=>{if(languageChoice==='system')setLanguage('system');});
 translateControls(); fit(); redraw();
+
+if (tauri) platform.reportAction('ready',language());
 </script>
 </body>
 </html>

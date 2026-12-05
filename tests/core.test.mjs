@@ -32,3 +32,13 @@ test('staggered barriers require turns beyond the old candidate family',()=>{
   })()`);
   assert.ok(result.points>=6);assert.ok(result.stable&&result.clear);
 });
+test('bounded dense routing keeps the source project intact',()=>{
+  const result=run(`(()=>{
+    const model=example('main');
+    for (let i=0;i<450;i++) model.edges.push({...model.edges[i%8],id:'extra'+i});
+    const before=JSON.stringify(model);
+    state=model;useGrid();const cache=paths();routeConflicts(cache);
+    return cache.incomplete && JSON.stringify(state)===before;
+  })()`.replace('state=model','globalThis.state=model'));
+  assert.ok(result);
+});

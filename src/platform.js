@@ -19,3 +19,16 @@ if (!Array.prototype.at) Object.defineProperty(Array.prototype,'at',{
     return this[index < 0 ? this.length + index : index];
   }
 });
+
+function desktopMenu(action) {
+  if (['ru','en','system'].includes(action)) setLanguage(action);
+  else if (['copy','paste','selectAll'].includes(action)) {
+    if (!selectionCommand(action)) document.execCommand(action);
+  } else if (action==='undo'||action==='redo') historyFromMenu(action==='redo');
+  else if (['open','save','svg-export','print','add-sheet'].includes(action)) $(action).click();
+}
+async function closeDesktopWindow() {
+  await flushSave();
+  if ((dirty && (storageLocked || storageNotice)) && !confirm(t('quitUnsaved')+'?')) return;
+  await platform.command('close');
+}

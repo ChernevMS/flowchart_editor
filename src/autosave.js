@@ -16,16 +16,18 @@ function load() {
       try { return parseProject(previousRaw); }
       catch { corruptPrimary = true; }
     }
+    let foundBackup=false;
     for (const key of ['previous','older']) {
       const backup = native ? draft[key] : localStorage.getItem(STORE+'.'+key);
       if (backup === null) continue;
+      foundBackup=true;
       try {
         const recovered = parseProject(backup);
         startupNotice = t('recovered');
         return recovered;
       } catch { /* Try the next generation. */ }
     }
-    if (!corruptPrimary) return newProject(example('main'));
+    if (!corruptPrimary && !foundBackup) return newProject(example('main'));
     throw new Error(t('damaged'));
   } catch (error) {
     storageLocked = true;

@@ -1,0 +1,24 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Flowchart Editor",
+  "identifier": "io.github.chernevms.flowchart-editor",
+  "version": "../package.json",
+  "build": { "frontendDist": "../build/web", "beforeBuildCommand": "npm run build" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "create": false, "label": "main", "title": "Flowchart Editor", "width": 1270, "height": 900, "minWidth": 670, "minHeight": 430 }],
+    "security": {"csp": "default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; connect-src ipc: http://ipc.localhost; frame-src 'self' about:; base-uri 'none'; form-action 'none'; object-src 'none'"}
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Education",
+    "shortDescription": "Offline flowchart editor",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico", "icons/icon.icns"],
+    "windows": {
+      "webviewInstallMode": {"type":"offlineInstaller"},
+      "nsis": {"languages":["English","Russian"],"displayLanguageSelector":true},
+      "wix": {"language":["en-US","ru-RU"]}
+    }
+  }
+}

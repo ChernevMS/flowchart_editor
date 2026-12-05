@@ -19,4 +19,9 @@ const csp = "default-src 'none'; script-src 'sha256-"+digest+"'; style-src 'unsa
 const html = read('src/editor.html').replace('<head>', '<head>\n<meta http-equiv="Content-Security-Policy" content="'+csp+'">').replace('/* SCRIPT */',()=>script);
 fs.writeFileSync(path.join(root,'editor.html'),html);
 fs.mkdirSync(path.join(root,'build/web'),{recursive:true});
-fs.writeFileSync(path.join(root,'build/web/index.html'),html);
+const desktopHTML=html.replace("default-src 'none'; script-src", "default-src 'none'; connect-src ipc: http://ipc.localhost; script-src");
+fs.writeFileSync(path.join(root,'build/web/index.html'),desktopHTML);
+
+fs.mkdirSync(path.join(root,'build/pages'),{recursive:true});
+fs.writeFileSync(path.join(root,'build/pages/index.html'),html);
+fs.writeFileSync(path.join(root,'build/pages/.nojekyll'),'');

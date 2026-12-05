@@ -7,6 +7,15 @@ function download(type,contents,name) {
 }
 function printSheet() {
   if (native) {platform.reportAction('print', svgContent()); return;}
+  if (tauri) {
+    $('print-page')?.remove();
+    const print=control('section',{id:'print-page'},document.body);
+    print.append(drawSheetSvg('print-arrow'));
+    const style=el('style',{},print.firstElementChild);
+    style.textContent=EXPORT_STYLE;
+    window.print();
+    return;
+  }
   $('print-frame')?.remove();
   const frame=control('iframe',{id:'print-frame',title:t('printSheet')},document.body);
   frame.addEventListener('load',()=>{

@@ -33,6 +33,8 @@ document.addEventListener('keydown',event=>{
   }
   if (event.target.closest('textarea,input,select')) return;
   if (event.metaKey||event.ctrlKey) {
+    const fileCommand={s:'save',o:'open',p:'print',...(event.shiftKey?{e:'svg-export'}:{})}[event.key.toLowerCase()];
+    if (fileCommand) {event.preventDefault();$(fileCommand).click();return;}
     if (event.key.toLowerCase()==='n') {event.preventDefault();addSheet();return;}
     const action={a:'selectAll',c:'copy',v:'paste'}[event.key.toLowerCase()];
     if (action&&selectionCommand(action)) {event.preventDefault();return;}
@@ -75,3 +77,5 @@ new ResizeObserver(()=>{if(fitted) fit();}).observe(viewport);
 $('language').addEventListener('change',event=>setLanguage(event.target.value));
 window.addEventListener('languagechange',()=>{if(languageChoice==='system')setLanguage('system');});
 translateControls(); fit(); redraw();
+
+if (tauri) platform.reportAction('ready',language());

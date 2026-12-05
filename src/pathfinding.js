@@ -12,6 +12,7 @@ function obstacleRoute(start, end, boxes, wires, allowedContact, budget = 16000)
   const x = axis(xs,W), y = axis(ys,H);
   if (x.length*y.length>32000) return null;
   const clear = (a,b) => {
+    spendChecks(boxes.length);
     for (const box of boxes) {
       if (a[0]===b[0] ? a[0]>box.left && a[0]<box.right &&
         Math.max(a[1],b[1])>box.top && Math.min(a[1],b[1])<box.bottom :
@@ -19,6 +20,7 @@ function obstacleRoute(start, end, boxes, wires, allowedContact, budget = 16000)
         Math.max(a[0],b[0])>box.left && Math.min(a[0],b[0])<box.right) return false;
     }
     for (const wire of wires) for (let i=1;i<wire.points.length;i++) {
+      spendChecks(1);
       const contact=segmentContact(a,b,wire.points[i-1],wire.points[i]);
       if (contact.length && !allowedContact(wire,contact)) return false;
     }

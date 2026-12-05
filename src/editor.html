@@ -95,6 +95,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
 @media(min-width:651px){html,body{overflow:hidden}}
 .zoom-percent{min-width:4ch;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .language-setting{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:15px;color:var(--muted)}.language-setting select{max-width:65%}
+#print-page{display:none}
+@page{size:A4 portrait;margin:0}
+@media print{body:has(#print-page)>:not(#print-page){display:none!important}#print-page{display:block}#print-page svg{display:block;width:210mm;height:296mm}}
 </style>
 </head>
 <body>
