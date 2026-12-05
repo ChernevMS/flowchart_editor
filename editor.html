@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7Xvf9ELXqi62Fj/M02qWyXSWR05M/ZEXvKTZlGK5wQw='; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qTAPmCo29pNLVMg3EugLK06uY1SJxfSOfZxjXkNCM7Q='; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3346,6 +3346,17 @@ $('board').addEventListener('keydown', (event) => {
   } else if (!route) choose(n ? 'node' : 'edge', n || e, true);
 });
 
+function saveProjectFile() {
+  let contents = JSON.stringify(project, null, 2);
+  if (new Blob([contents]).size > MAX_PROJECT_BYTES) {
+    contents = JSON.stringify(project);
+    if (new Blob([contents]).size > MAX_PROJECT_BYTES) {
+      showMacNotice(t('sizeError'));
+      return;
+    }
+  }
+  download('application/json', contents, t('jsonName'));
+}
 function download(type, contents, name) {
   if (platform.desktop) {
     platform.reportAction(type.startsWith('image/svg') ? 'saveSVG' : 'saveProject', contents);
@@ -3460,8 +3471,7 @@ $('toggle-pages').onclick = () => {
 };
 $('larger').onclick = () => zoomAt(scale * 1.2);
 $('smaller').onclick = () => zoomAt(scale / 1.2);
-$('save').onclick = () =>
-  download('application/json', JSON.stringify(project, null, 2), t('jsonName'));
+$('save').onclick = saveProjectFile;
 $('svg-export').onclick = () => download('image/svg+xml;charset=utf-8', svgContent(), t('svgName'));
 $('print').onclick = printSheet;
 $('open').onclick = () => {

@@ -50,3 +50,22 @@ test('bounded dense routing keeps the source project intact', () => {
   );
   assert.ok(result);
 });
+test('export falls back to compact JSON when indentation would exceed the import limit', () => {
+  const sandbox = vm.createContext({
+    Blob,
+    MAX_PROJECT_BYTES: 38,
+    project: { version: 2, active: 's', sheets: [] },
+    t: (key) => key,
+    showMacNotice: (message) => {
+      throw Error(message);
+    }
+  });
+  const source = fs.readFileSync(new URL('../src/files.js', import.meta.url), 'utf8');
+  vm.runInContext(source.slice(0, source.indexOf('function download(')), sandbox);
+  let saved;
+  sandbox.download = (_, data) => {
+    saved = data;
+  };
+  vm.runInContext('saveProjectFile()', sandbox);
+  assert.equal(saved, JSON.stringify(sandbox.project));
+});

@@ -39,8 +39,7 @@ $('toggle-pages').onclick = () => {
 };
 $('larger').onclick = () => zoomAt(scale * 1.2);
 $('smaller').onclick = () => zoomAt(scale / 1.2);
-$('save').onclick = () =>
-  download('application/json', JSON.stringify(project, null, 2), t('jsonName'));
+$('save').onclick = saveProjectFile;
 $('svg-export').onclick = () => download('image/svg+xml;charset=utf-8', svgContent(), t('svgName'));
 $('print').onclick = printSheet;
 $('open').onclick = () => {

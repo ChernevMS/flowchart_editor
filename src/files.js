@@ -1,3 +1,14 @@
+function saveProjectFile() {
+  let contents = JSON.stringify(project, null, 2);
+  if (new Blob([contents]).size > MAX_PROJECT_BYTES) {
+    contents = JSON.stringify(project);
+    if (new Blob([contents]).size > MAX_PROJECT_BYTES) {
+      showMacNotice(t('sizeError'));
+      return;
+    }
+  }
+  download('application/json', contents, t('jsonName'));
+}
 function download(type, contents, name) {
   if (platform.desktop) {
     platform.reportAction(type.startsWith('image/svg') ? 'saveSVG' : 'saveProject', contents);
