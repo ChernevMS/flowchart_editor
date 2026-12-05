@@ -16,6 +16,33 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
 .grid-controls {display:grid;grid-template-columns:1fr 1fr;gap:0 10px;margin-bottom:10px}
 .grid-controls .btn {grid-column:1/-1;text-align:left}
 .grid-controls input {min-width:0}
+.workspace{--pages-width:120px;--palette-width:196px;--inspector-width:242px;
+  grid-template-columns:var(--pages-width) var(--palette-width) minmax(0,1fr) var(--inspector-width)}
+.workspace.hide-pages{grid-template-columns:0 var(--palette-width) minmax(0,1fr) var(--inspector-width)}
+.workspace.hide-pages .pages{display:none}
+.pages{display:flex;flex-direction:column;min-width:0;padding:12px 9px;border-right:1px solid var(--line);overflow:hidden}
+.pages-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}
+.pages-heading .section{margin:0}.pages-heading .btn{padding:3px 8px}
+.page-list{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:3px}
+.thumbnail{width:100%;display:flex;flex-direction:column;align-items:center;gap:5px;padding:5px;
+  color:var(--ink);background:transparent;border:1px solid transparent;border-radius:7px;cursor:pointer;text-align:center}
+.thumbnail:hover,.thumbnail.drop-target{background:var(--soft)}
+.thumbnail.active{background:var(--soft);border-color:var(--focus)}
+.thumbnail svg{display:block;width:100%;height:auto;max-width:84px;aspect-ratio:210/297;background:white;
+  border-radius:3px;box-shadow:0 1px 5px #0004;pointer-events:none}
+.thumbnail span{font-size:11px;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+.sheet-wrap{width:max-content;min-width:100%;gap:var(--page-gap,24px)}
+.sheet-card{flex:none;width:var(--paper-width,380px);display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.sheet-card header{display:block;width:100%;text-align:center;line-height:25px;height:25px;padding:0 7px;background:transparent;border:0;color:var(--muted);
+  font-size:12px;font-weight:600;justify-content:center;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet-card.active header{color:var(--ink)}
+.sheet-card.active .sheet{outline:2px solid var(--focus);outline-offset:2px}
+.sheet-card.inactive{cursor:pointer}
+.sheet-card.inactive .sheet{pointer-events:none;touch-action:auto}
+.sheet-card.inactive:hover header{color:var(--ink)}
+.sheet-card .sheet{border-radius:1px}
+.sheet-order{display:flex;gap:6px}
+.toolbar .view-toggle[aria-pressed=true]{background:var(--soft);border-color:var(--focus)}
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme:dark;
@@ -46,8 +73,17 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
   .delete { color:#ffb6ab; }
   .address { color:#d6e5ff; background:#24354e; }
 }
-@media(max-width:950px){header{padding:0 12px}.workspace{grid-template-columns:151px minmax(0,1fr) 183px}.sidebar{padding:14px 9px}.shape-button{grid-template-columns:34px 1fr;padding:6px 4px;gap:4px;font-size:12px}.shape-button svg{width:34px}.btn{padding:7px 8px}.toolbar{padding:6px}.page-name{display:none}}
+@media(max-width:950px){header{padding:0 12px}.workspace{--pages-width:92px;--palette-width:151px;--inspector-width:183px}.sidebar{padding:14px 9px}.shape-button{grid-template-columns:34px 1fr;padding:6px 4px;gap:4px;font-size:12px}.shape-button svg{width:34px}.btn{padding:7px 8px}.toolbar{padding:6px;flex-wrap:wrap}.page-name{display:none}}
 @media(max-width:650px){header{height:auto;min-height:77px;flex-wrap:wrap;padding:10px;gap:8px}.actions{flex-wrap:wrap}.workspace{height:auto;min-height:0;grid-template-columns:1fr;grid-template-rows:auto}.palette{border-right:0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:6px}.palette .section,.palette hr,.palette .hint,.palette details{display:none}.shape-list{grid-column:1/-1;grid-template-columns:repeat(3,1fr)}.palette .full{margin:0}.stage{height:67vh;min-height:340px}.inspector{border-left:0;border-top:1px solid var(--line)}.sheet-wrap{padding:13px}}
+@media(max-width:650px){
+  .workspace,.workspace.hide-pages{grid-template-columns:1fr}
+  .pages{border-right:0;border-bottom:1px solid var(--line);padding:7px 10px}
+  .pages-heading{margin-bottom:3px}
+  .page-list{flex-direction:row;overflow-x:auto}
+  .thumbnail{width:65px;flex:none}
+  .thumbnail svg{max-width:45px}
+  .toolbar .view-toggle{font-size:11px;padding:5px 6px}
+}
 </style>
 </head>
 <body>
@@ -65,30 +101,39 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
   </nav>
 </header>
 <main class="workspace">
+  <aside class="sidebar pages" id="pages-panel" aria-label="Миниатюры листов">
+    <div class="pages-heading">
+      <h2 class="section">Листы</h2>
+      <button class="btn" id="add-sheet" aria-label="Добавить лист" title="Добавить лист">＋</button>
+    </div>
+    <div id="sheet-list" class="page-list"></div>
+  </aside>
   <aside class="sidebar palette">
     <h2 class="section">Добавить блок</h2>
     <div class="shape-list" id="palette"></div>
     <hr>
     <button id="connect" class="btn full link-mode" aria-pressed="false">↳ Соединить</button>
-    <button id="new" class="btn full">＋ Чистый лист</button>
+    <button id="new" class="btn full">Очистить лист</button>
     <p class="hint"><strong>Двойной щелчок</strong> открывает редактирование текста блока.</p>
     <details class="hint"><summary class="help-summary">Горячие клавиши</summary>Shift + щелчок или рамка — выделить несколько<br>⌘ / Ctrl + C, V — копировать и вставить<br>D — соединить<br>Esc — отменить прокладку<br>Delete — удалить<br>⌘ / Ctrl + Z — отменить<br>⌘ / Ctrl + Shift + Z — вернуть</details>
   </aside>
-  <section class="stage" aria-label="Лист схемы">
+  <section class="stage" aria-label="Листы проекта">
     <div class="toolbar">
       <div class="tools">
         <button class="btn icon" id="undo" aria-label="Отменить" title="Отменить">↶</button>
         <button class="btn icon" id="redo" aria-label="Вернуть" title="Вернуть">↷</button>
+        <button class="btn icon" id="toggle-pages" aria-label="Миниатюры листов" title="Миниатюры листов" aria-pressed="true" aria-controls="pages-panel">▤</button>
         <span class="page-name">Лист A4 · книжный</span>
       </div>
       <div class="zoom">
         <button class="btn icon" id="smaller" aria-label="Уменьшить">−</button>
-        <button class="btn" id="fit" title="Уместить весь лист">Весь лист</button>
+        <button class="btn view-toggle" id="fit" title="Уместить активный лист">Весь лист</button>
+        <button class="btn view-toggle" id="fit-all" aria-pressed="false" title="Показать все листы рядом">Все листы</button>
         <button class="btn icon" id="larger" aria-label="Увеличить">+</button>
       </div>
     </div>
     <div class="viewport" id="viewport">
-      <div class="sheet-wrap">
+      <div class="sheet-wrap" id="sheet-wrap">
         <svg class="sheet" id="board" viewBox="0 0 760 1075" aria-label="Блок-схема" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r=".7" fill="#bacdce"/></pattern>
@@ -109,10 +154,12 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
 'use strict';
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
+const arrowDefinition = $('arrow');
 const W = 760, H = 1075, BW = 164, BH = 56, LETTER_GUTTER = 57, MAX_ROUTE_POINTS = 50;
 const DEFAULT_COLS=3, DEFAULT_ROWS=12, MAX_COLS=5, MAX_ROWS=20;
 const ROW_LABELS='ABCDEFGHIKLMNPQRSTUVWXYZ';
 let COLS, ROWS, CELLS, grid;
+const MAX_SHEETS=20, MAX_PROJECT_BYTES=8*1024*1024;
 const STORE = 'seminar-flowchart-v1';
 const macHost = window.flowchartMac;
 const SIDE = {bottom:[0,1], left:[-1,0], right:[1,0], top:[0,-1]};
@@ -125,10 +172,12 @@ const TYPES = {
   connector: {name:'Соединитель', text:'A'}
 };
 const copy = value => JSON.parse(JSON.stringify(value));
-let state = load();
+let project = load();
+let state = activeSheet().model;
 useGrid();
 let selection = null, clipboard = null, mode = 'select', route = null, drag = null, hover = null;
-let undo = [], redo = [], scale = 1, fitted = true, notice = '', editing = null;
+let undo = [], redo = [], scale = 1, fitted = 'active', notice = '', editing = null;
+let pageLayoutKey = '', draggedSheet = null;
 
 function empty() {
   return {version:1, layoutVersion:2, nodes:[], edges:[], grid:true, snap:true, side:true, columns:DEFAULT_COLS, rows:DEFAULT_ROWS};
@@ -138,7 +187,7 @@ function example(which) {
   const layout=makeGrid(model);
   function block(id,type,text,c,r) {model.nodes.push({id,type,text,x:layout.x[c-1],y:layout.y[r-1]});}
   function edge(id,from,to,label='',port='bottom',points=[],join=null) {
-    model.edges.push({id,from,to,port,label,points,join});
+    model.edges.push({id,from,to,port,label,points,join,segmentRoute:false});
   }
   if (which === 'main') {
     block('a','terminal','Начало',2,1);
@@ -232,23 +281,48 @@ function useGrid() {
 function blockX(x,layout=grid) {return limit(x,LETTER_GUTTER+BW*layout.factor/2,W-25-BW*layout.factor/2);}
 function blockWidth(n) {return (n.type==='connector'?BH:BW)*grid.factor;}
 function blockHeight() {return BH*grid.factor;}
+function newProject(model) {
+  const key=id();
+  return {version:2,active:key,sheets:[{id:key,name:'Лист 1',model}]};
+}
+function normalizedProject(data) {
+  if (data?.version!==2) return newProject(normalized(data));
+  if (!Array.isArray(data.sheets)||!data.sheets.length||data.sheets.length>MAX_SHEETS)
+    throw new Error('В проекте некорректный список листов.');
+  const ids=new Set();
+  const sheets=data.sheets.map((sheet,i)=>{
+    if (typeof sheet?.id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(sheet.id)||ids.has(sheet.id))
+      throw new Error('В проекте есть некорректный лист.');
+    ids.add(sheet.id);
+    const name=typeof sheet.name==='string'?sheet.name.trim().slice(0,48):'';
+    return {id:sheet.id,name:name||`Лист ${i+1}`,model:normalized(sheet.model)};
+  });
+  return {version:2,sheets,active:ids.has(data.active)?data.active:sheets[0].id};
+}
+function activeSheet() {return project.sheets.find(sheet=>sheet.id===project.active);}
+function setModel(model) {state=model;activeSheet().model=model;}
 function load() {
   try {
     const raw = macHost ? macHost.initialProject : localStorage.getItem(STORE);
-    if (raw) return normalized(JSON.parse(raw));
+    if (raw) return normalizedProject(JSON.parse(raw));
   }
   catch {}
-  return example('main');
+  return newProject(example('main'));
 }
 function saveLocal() {
-  if (macHost) {macHost.send('autosave', JSON.stringify(state)); return;}
-  try {localStorage.setItem(STORE,JSON.stringify(state));}
-  catch {notice='Автосохранение недоступно. Сохрани проект в файл.';}
+  const data=JSON.stringify(project);
+  if (macHost) macHost.send('autosave',data);
+  else {
+    try {localStorage.setItem(STORE,data);}
+    catch {notice='Автосохранение недоступно. Сохрани проект в файл.';}
+  }
+  refreshThumbnail();
 }
-function remember(previous=copy(state)) {
-  undo.push(previous); if (undo.length > 70) undo.shift();
+function pushHistory(item) {
+  undo.push(item); if (undo.length > 70) undo.shift();
   redo.length = 0;
 }
+function remember(previous=copy(state)) {pushHistory({sheet:project.active,model:previous});}
 const crossingNotice='Изменение создало бы пересечение линий. Выбери другой маршрут.';
 function change(fn,{checkRoutes=false,movedBlocks,done}={}) {
   const previous=copy(state), before=checkRoutes?routeConflicts():null;
@@ -257,7 +331,7 @@ function change(fn,{checkRoutes=false,movedBlocks,done}={}) {
   useGrid();
   const placement=beforeMove&&repairMovedRoutes(new Set(movedBlocks),beforeMove);
   if ((before&&hasNewConflicts(before))||placement?.issues.length) {
-    state=previous; notice=crossingNotice; redraw(); return false;
+    setModel(previous); notice=crossingNotice; redraw(); return false;
   }
   remember(previous);
   done?.();
@@ -266,10 +340,72 @@ function change(fn,{checkRoutes=false,movedBlocks,done}={}) {
 }
 function restore(from,to) {
   if (!from.length) return;
-  to.push(copy(state)); state=from.pop(); selection=null; stopRoute(); saveLocal(); redraw();
+  const entry=from.pop();
+  if (entry.project) {
+    to.push({project:copy(project)});
+    project=entry.project;
+    state=activeSheet().model;
+  } else {
+    const sheet=project.sheets.find(item=>item.id===entry.sheet);
+    if (!sheet) return;
+    to.push({sheet:sheet.id,model:copy(sheet.model)});
+    project.active=sheet.id;
+    setModel(entry.model);
+  }
+  selection=null; stopRoute(); notice=''; pageLayoutKey='';
+  redraw(); saveLocal(); revealActiveSheet();
 }
 function replace(model) {
-  change(() => {state=model; selection=null; stopRoute();});
+  change(() => {setModel(model); selection=null; stopRoute();});
+}
+function replaceProject(model) {
+  pushHistory({project:copy(project)});
+  project=model;
+  state=activeSheet().model;
+  selection=null; stopRoute(); notice=''; pageLayoutKey='';
+  fitted=project.sheets.length>1?'all':'active';
+  redraw(); saveLocal(); revealActiveSheet();
+}
+function activateSheet(key) {
+  if (key===project.active||drag) return;
+  const sheet=project.sheets.find(item=>item.id===key);
+  if (!sheet) return;
+  project.active=key; state=sheet.model;
+  selection=null; stopRoute(); notice='';
+  redraw(); saveLocal(); revealActiveSheet();
+}
+function addSheet() {
+  if (drag||project.sheets.length>=MAX_SHEETS) return;
+  pushHistory({project:copy(project)});
+  let number=1;
+  while (project.sheets.some(s=>s.name===`Лист ${number}`)) number++;
+  const sheet={id:id(),name:`Лист ${number}`,model:empty()};
+  project.sheets.push(sheet);
+  fitted='all';
+  activateSheet(sheet.id);
+}
+function reorderSheet(key,offset) {
+  if (drag) return;
+  const from=project.sheets.findIndex(s=>s.id===key);
+  const target=limit(from+offset,0,project.sheets.length-1);
+  if (from<0||target===from) return;
+  pushHistory({project:copy(project)});
+  project.sheets.splice(target,0,...project.sheets.splice(from,1));
+  redraw(); saveLocal(); revealActiveSheet();
+}
+function renameSheet(value) {
+  const sheet=activeSheet(),name=value.trim().slice(0,48);
+  if (!name||sheet.name===name) return;
+  pushHistory({project:copy(project)});
+  sheet.name=name;
+  redraw(); saveLocal();
+}
+function removeSheet() {
+  if (drag||project.sheets.length===1) return;
+  pushHistory({project:copy(project)});
+  const index=project.sheets.findIndex(s=>s.id===project.active);
+  project.sheets.splice(index,1);
+  activateSheet(project.sheets[Math.min(index,project.sheets.length-1)].id);
 }
 function id() {return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);}
 function node(id) {return state.nodes.find(n => n.id===id);}
@@ -644,10 +780,10 @@ function drawNode(parent,n,interactive=true) {
     text(g,row,attrs);
   }
 }
-function drawEdge(parent,e,points,interactive=true,conflicting=false) {
+function drawEdge(parent,e,points,interactive=true,conflicting=false,marker='arrow') {
   if (!points||points.length<2) return;
   const d=dPath(points), selected=interactive&&selection?.kind==='edge'&&selection.id===e.id;
-  el('path',{d,class:`edge${selected?' selection':''}${conflicting?' conflicting':''}`,...(needsTip(points)?{'marker-end':'url(#arrow)'}:{})},parent);
+  el('path',{d,class:`edge${selected?' selection':''}${conflicting?' conflicting':''}`,...(needsTip(points)?{'marker-end':`url(#${marker})`}:{})},parent);
   if (interactive) {
     el('path',{d,class:'edge-hit','data-edge':e.id,tabindex:0,role:'button','aria-label':e.label?'Линия: '+e.label:'Линия'},parent);
   }
@@ -860,6 +996,19 @@ function renderProperties() {
     return;
   }
   if (clipboard) uiButton(panel,'Вставить блоки',pasteBlocks,'btn full');
+  caption(panel,'Название листа','sheet-name');
+  const name=control('input',{id:'sheet-name',type:'text',value:activeSheet().name,maxLength:48},panel);
+  name.addEventListener('change',()=>{
+    renameSheet(name.value);
+    if (!name.value.trim()) name.value=activeSheet().name;
+  });
+  if (project.sheets.length>1) {
+    const index=project.sheets.findIndex(sheet=>sheet.id===project.active);
+    const order=control('div',{className:'sheet-order'},panel);
+    uiButton(order,'← Раньше',()=>reorderSheet(project.active,-1)).disabled=index===0;
+    uiButton(order,'Позже →',()=>reorderSheet(project.active,1)).disabled=index===project.sheets.length-1;
+    uiButton(panel,'Удалить лист',removeSheet,'btn full delete');
+  }
   const form=control('form',{className:'grid-controls'},panel);
   function dimension(label,id,value,max) {
     const field=control('div',{},form);
@@ -927,7 +1076,7 @@ function updateStatus() {
   $('status').textContent=message;
   $('status').classList.toggle('warn',!notice&&mode==='select'&&(drag?.blocked||crowded||crossed||conflicts.size>0));
 }
-function redraw() {useGrid(); drawBoard(); renderProperties(); updateStatus();}
+function redraw() {useGrid(); syncSheetViews(); drawBoard(); renderProperties(); updateStatus();}
 function choose(kind,id,keyboard=false) {
   selection=id?{kind,id}:null; notice=''; redraw();
   if (keyboard) relocateFocus(selection);
@@ -1136,7 +1285,7 @@ function finish(target) {
   const label=old?.label??(n.type==='condition'?
     (state.edges.some(e=>e.from===n.id&&e.label==='Да')?'Нет':'Да'):'');
   const join=joined?{id:joined.id,segment:joined.segment,t:joined.t,anchor:joined.point}:null;
-  const data={id:old?.id||id(),from:route.from,port:route.port,to:target.node?.id??null,points:route.points.slice(),label,join};
+  const data={id:old?.id||id(),from:route.from,port:route.port,to:target.node?.id??null,points:route.points.slice(),label,join,segmentRoute:false};
   change(()=>{
     if (old) state.edges[state.edges.indexOf(old)]=data;
     else state.edges.push(data);
@@ -1144,11 +1293,30 @@ function finish(target) {
   if (route&&old) route.existing=edge(old.id);
 }
 function fit(custom) {
-  const view=$('viewport');
-  if (custom!==undefined) {fitted=false; scale=limit(custom,.25,1.9);}
-  else if (fitted) scale=Math.max(.25,Math.min(.95,(view.clientWidth-44)/W,(view.clientHeight-44)/H));
-  $('board').style.width=`${W*scale}px`;
-  $('board').style.height=`${H*scale}px`;
+  const view=$('viewport'), all=fitted==='all', count=all?project.sheets.length:1;
+  const gap=all?Math.min(24,view.clientWidth/(count*8)):24;
+  if (custom!==undefined) {fitted=false; scale=limit(custom,.12,1.9);}
+  else if (fitted) scale=Math.max(.035,Math.min(.95,(view.clientWidth-44-gap*(count-1))/(W*count),(view.clientHeight-77)/H));
+  $('sheet-wrap').style.setProperty('--page-gap',`${gap}px`);
+  $('sheet-wrap').style.setProperty('--paper-width',`${W*scale}px`);
+  for (const paper of $('sheet-wrap').querySelectorAll('svg.sheet')) {
+    paper.style.width=`${W*scale}px`;
+    paper.style.height=`${H*scale}px`;
+  }
+  $('fit-all').setAttribute('aria-pressed',String(fitted==='all'));
+}
+function revealActiveSheet() {
+  const view=$('viewport'), page=$('board').getBoundingClientRect(), viewport=view.getBoundingClientRect();
+  if (page.left<viewport.left) view.scrollLeft+=page.left-viewport.left-18;
+  else if (page.right>viewport.right) view.scrollLeft+=page.right-viewport.right+18;
+  const list=$('sheet-list'), thumb=list.querySelector('.thumbnail.active');
+  if (thumb) {
+    const area=list.getBoundingClientRect(), item=thumb.getBoundingClientRect();
+    if (item.top<area.top) list.scrollTop+=item.top-area.top-4;
+    else if (item.bottom>area.bottom) list.scrollTop+=item.bottom-area.bottom+4;
+    if (item.left<area.left) list.scrollLeft+=item.left-area.left-4;
+    else if (item.right>area.right) list.scrollLeft+=item.right-area.right+4;
+  }
 }
 function focusNodeText() {
   $('node-value')?.focus();
@@ -1338,7 +1506,7 @@ function stopDrag(event) {
     const moved=drag.group?drag.members:new Set([drag.node.id]);
     const problem=event.type==='pointercancel'?null:repairMovedRoutes(moved,drag.beforeIssues);
     if (!problem||problem.issues.length) {
-      state=drag.beforeMove; save=false;
+      setModel(drag.beforeMove); save=false;
       if (problem) routeMessage='Здесь стрелки пересекаются или проходят через блок. Блоки возвращены на прежние места.';
     } else {
       remember(drag.beforeMove);
@@ -1377,17 +1545,87 @@ const EXPORT_STYLE=`
 .edge{fill:none;stroke:#263940;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .edge-label{font:15px Arial,sans-serif;fill:#21343d;stroke:#fff;stroke-width:4;paint-order:stroke}
 .address-label{font:600 17px Arial,sans-serif;fill:#405565}`;
-function svgContent() {
+function drawSheetSvg(marker='arrow') {
   const sheet=el('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H});
-  el('style',{},sheet).textContent=EXPORT_STYLE;
+  if (marker==='arrow') el('style',{},sheet).textContent=EXPORT_STYLE;
   const defs=el('defs',{},sheet);
-  defs.append($('arrow').cloneNode(true));
+  const arrow=arrowDefinition.cloneNode(true);
+  arrow.setAttribute('id',marker); defs.append(arrow);
   el('rect',{width:W,height:H,fill:'#fff'},sheet);
   if (state.grid) plotAddress(sheet);
   const p=paths();
-  for (const e of state.edges) drawEdge(sheet,e,p.get(e.id),false);
+  for (const e of state.edges) drawEdge(sheet,e,p.get(e.id),false,false,marker);
   for (const n of state.nodes) drawNode(sheet,n,false);
-  return new XMLSerializer().serializeToString(sheet);
+  return sheet;
+}
+function svgContent() {return new XMLSerializer().serializeToString(drawSheetSvg());}
+function sheetPreview(sheet,role) {
+  const previous=state;
+  state=sheet.model; useGrid();
+  try {
+    const paper=drawSheetSvg(`${role}-arrow-${sheet.id}`);
+    paper.setAttribute('aria-hidden','true');
+    if (role==='paper') paper.setAttribute('class','sheet');
+    return paper;
+  } finally {state=previous; useGrid();}
+}
+function refreshThumbnail() {
+  const current=$('sheet-list').querySelector('.thumbnail.active > svg');
+  if (current) current.replaceWith(sheetPreview(activeSheet(),'thumb'));
+}
+function syncSheetViews() {
+  const key=JSON.stringify([project.active,project.sheets.map(s=>[s.id,s.name])]);
+  if (key===pageLayoutKey) return;
+  pageLayoutKey=key;
+  const board=$('board'), wrap=$('sheet-wrap'), list=$('sheet-list');
+  const cards=document.createDocumentFragment(), thumbs=document.createDocumentFragment();
+  const scroll=[list.scrollLeft,list.scrollTop];
+  for (const [index,sheet] of project.sheets.entries()) {
+    const active=sheet.id===project.active;
+    const thumb=control('button',{type:'button',className:`thumbnail${active?' active':''}`,draggable:true,
+      title:`${sheet.name} · перетащи, чтобы изменить порядок`},thumbs);
+    thumb.dataset.sheet=sheet.id;
+    thumb.setAttribute('aria-current',String(active));
+    thumb.append(sheetPreview(sheet,'thumb'));
+    control('span',{},thumb,sheet.name);
+    thumb.addEventListener('click',()=>activateSheet(sheet.id));
+    thumb.addEventListener('dragstart',event=>{
+      draggedSheet=sheet.id;
+      event.dataTransfer.effectAllowed='move';
+      event.dataTransfer.setData('text/plain',sheet.id);
+    });
+    thumb.addEventListener('dragover',event=>{
+      if (!draggedSheet||draggedSheet===sheet.id) return;
+      event.preventDefault(); event.dataTransfer.dropEffect='move'; thumb.classList.add('drop-target');
+    });
+    thumb.addEventListener('dragleave',()=>thumb.classList.remove('drop-target'));
+    thumb.addEventListener('dragend',()=>{
+      draggedSheet=null;
+      for (const item of list.querySelectorAll('.drop-target')) item.classList.remove('drop-target');
+    });
+    thumb.addEventListener('drop',event=>{
+      event.preventDefault(); thumb.classList.remove('drop-target');
+      if (!draggedSheet) return;
+      const from=project.sheets.findIndex(s=>s.id===draggedSheet);
+      if (from>=0) reorderSheet(draggedSheet,index-from);
+      draggedSheet=null;
+    });
+    const card=control('section',{className:`sheet-card ${active?'active':'inactive'}`},cards);
+    card.dataset.sheet=sheet.id;
+    control('header',{},card,sheet.name);
+    card.append(active?board:sheetPreview(sheet,'paper'));
+    if (!active) {
+      card.tabIndex=0;
+      card.setAttribute('role','button'); card.setAttribute('aria-label',`Редактировать ${sheet.name}`);
+      card.addEventListener('click',()=>activateSheet(sheet.id));
+      card.addEventListener('keydown',event=>{
+        if (event.key==='Enter'||event.key===' ') {event.preventDefault();activateSheet(sheet.id);}
+      });
+    }
+  }
+  wrap.replaceChildren(cards); list.replaceChildren(thumbs); [list.scrollLeft,list.scrollTop]=scroll;
+  $('add-sheet').disabled=project.sheets.length>=MAX_SHEETS;
+  fit();
 }
 function download(type,contents,name) {
   if (macHost) {macHost.send(type.startsWith('image/svg')?'saveSVG':'saveProject',contents); return;}
@@ -1419,16 +1657,23 @@ $('connect').onclick=toggleMode;
 $('new').onclick=()=>replace(empty());
 $('undo').onclick=()=>restore(undo,redo);
 $('redo').onclick=()=>restore(redo,undo);
-$('fit').onclick=()=>{fitted=true;fit();};
+$('fit').onclick=()=>{fitted='active';fit();revealActiveSheet();};
+$('fit-all').onclick=()=>{fitted='all';fit();$('viewport').scrollLeft=0;};
+$('add-sheet').onclick=addSheet;
+$('toggle-pages').onclick=()=>{
+  const hidden=document.querySelector('.workspace').classList.toggle('hide-pages');
+  $('toggle-pages').setAttribute('aria-pressed',String(!hidden));
+  fit(); revealActiveSheet();
+};
 $('larger').onclick=()=>fit(scale*1.2);
 $('smaller').onclick=()=>fit(scale/1.2);
-$('save').onclick=()=>download('application/json',JSON.stringify(state,null,2),'Блок-схема.json');
+$('save').onclick=()=>download('application/json',JSON.stringify(project,null,2),'Блок-схемы.json');
 $('svg-export').onclick=()=>download('image/svg+xml;charset=utf-8',svgContent(),'Блок-схема.svg');
 $('print').onclick=printSheet;
 $('open').onclick=()=>{if (macHost) macHost.send('openProject'); else $('file').click();};
 function openProjectText(contents) {
   try {
-    replace(normalized(JSON.parse(contents)));
+    replaceProject(normalizedProject(JSON.parse(contents)));
     notice=routeConflicts().size?'Проект открыт. Разведи отмеченные линии, чтобы сохранить SVG или PDF.':'Проект открыт.';
   } catch (error) {
     notice=error instanceof SyntaxError?'В файле нет проекта редактора.':error.message;
@@ -1446,7 +1691,7 @@ $('file').onchange=async()=>{
   const file=$('file').files[0]; $('file').value='';
   if (!file) return;
   try {
-    if (file.size>1024*1024) throw new Error('Файл проекта слишком большой.');
+    if (file.size>MAX_PROJECT_BYTES) throw new Error('Файл проекта слишком большой.');
     openProjectText(await file.text());
   } catch (error) {
     notice=error instanceof SyntaxError?'В файле нет проекта редактора.':error.message; updateStatus();
@@ -1456,6 +1701,7 @@ document.addEventListener('keydown',event=>{
   if (event.key==='Escape') {const bending=mode==='bend'; stopRoute(); if (!bending) selection=null; notice=''; redraw();return;}
   if (event.target.closest('textarea,input,select')) return;
   if (event.metaKey||event.ctrlKey) {
+    if (event.key.toLowerCase()==='n') {event.preventDefault();addSheet();return;}
     const action={a:'selectAll',c:'copy',v:'paste'}[event.key.toLowerCase()];
     if (action&&selectionCommand(action)) {event.preventDefault();return;}
   }

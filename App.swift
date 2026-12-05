@@ -5,7 +5,7 @@ import WebKit
 
 let appName = "Flowchart Editor"
 let bridgeName = "flowchart"
-let maxProjectSize = 1_048_576
+let maxProjectSize = 8 * 1024 * 1024
 
 final class MessageBridge: NSObject, WKScriptMessageHandler {
     var receive: ((WKScriptMessage) -> Void)?
@@ -301,7 +301,7 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         application.addItem(withTitle: "Завершить", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         let file = submenu("Файл")
-        command(file, "Чистый лист", "new", "n")
+        command(file, "Добавить лист", "add-sheet", "n")
         command(file, "Открыть проект…", "open", "o")
         command(file, "Сохранить проект…", "save", "s")
         command(file, "Экспортировать SVG…", "svg-export", "e", modifiers: [.command, .shift])
@@ -405,7 +405,7 @@ enum EditorError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .projectTooLarge: return "Файл проекта больше 1 МБ."
+        case .projectTooLarge: return "Файл проекта больше 8 МБ."
         case .printPreparation: return "Не удалось создать PDF со схемой."
         #if SMOKE_TEST
         case .testFailed: return "Native editor smoke test failed."
