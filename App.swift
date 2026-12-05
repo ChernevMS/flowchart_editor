@@ -132,7 +132,7 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     private func updateAppIcon(for appearance: NSAppearance) {
         let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         guard currentIconIsDark != dark,
-              let file = Bundle.main.url(forResource: dark ? "AppIconDark" : "AppIconLight", withExtension: "icns"),
+              let file = Bundle.main.url(forResource: dark ? "AppIconGraphite" : "AppIconLight", withExtension: "icns"),
               let image = NSImage(contentsOf: file) else { return }
         NSApp.applicationIconImage = image
         currentIconIsDark = dark

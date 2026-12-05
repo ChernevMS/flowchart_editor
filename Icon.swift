@@ -6,7 +6,7 @@ let resources = URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true
 
 enum Palette: String, CaseIterable {
     case light = "Light"
-    case dark = "Dark"
+    case dark = "Graphite"
 
     var gradient: [CGColor] {
         switch self {
@@ -123,24 +123,3 @@ for palette in Palette.allCases {
     encode.waitUntilExit()
     guard encode.terminationStatus == 0 else { throw CocoaError(.fileWriteUnknown) }
 }
-
-func be32(_ value: Int) -> Data {
-    var bytes = UInt32(value).bigEndian
-    return withUnsafeBytes(of: &bytes) { Data($0) }
-}
-
-func iconRecords(_ name: String) throws -> Data {
-    let url = resources.appendingPathComponent(name + ".icns")
-    let data = try Data(contentsOf: url)
-    guard data.count > 8, data.prefix(4) == Data("icns".utf8),
-          data.dropFirst(4).prefix(4) == be32(data.count) else { throw CocoaError(.fileReadCorruptFile) }
-    return Data(data.dropFirst(8))
-}
-
-let light = try iconRecords("AppIconLight")
-let dark = try iconRecords("AppIconDark")
-// IconServices stores the dark rendition as a nested sequence of ICNS records.
-let darkRecord = Data([0xfd, 0xd9, 0x2f, 0xa8]) + be32(dark.count + 8) + dark
-let records = light + darkRecord
-try (Data("icns".utf8) + be32(records.count + 8) + records)
-    .write(to: resources.appendingPathComponent("AppIcon.icns"))

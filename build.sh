@@ -12,6 +12,7 @@ trap 'rm -rf "$stage"' EXIT
 bundle="$stage/FlowchartEditor.app"
 mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
 cp "$sources/Info.plist" "$bundle/Contents/Info.plist"
+cp "$sources/Assets.car" "$bundle/Contents/Resources/Assets.car"
 cp "$sources/editor.html" "$bundle/Contents/Resources/editor.html"
 
 xcrun swift "$sources/Icon.swift" "$stage" "$bundle/Contents/Resources"

@@ -1,2 +1,9 @@
 *.app/
 .DS_Store
+
+node_modules/
+build/
+.tools/
+test-results/
+playwright-report/
+target/
