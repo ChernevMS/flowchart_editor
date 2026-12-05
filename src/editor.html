@@ -93,6 +93,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
   .toolbar .view-toggle{font-size:11px;padding:5px 6px}
 }
 @media(min-width:651px){html,body{overflow:hidden}}
+.zoom-percent{min-width:4ch;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -135,9 +136,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
         <span class="page-name">Лист A4 · книжный</span>
       </div>
       <div class="zoom">
-        <button class="btn icon" id="smaller" aria-label="Уменьшить">−</button>
         <button class="btn view-toggle" id="fit" title="Уместить активный лист">Весь лист</button>
         <button class="btn view-toggle" id="fit-all" aria-pressed="false" title="Уместить все листы">Все листы</button>
+        <button class="btn icon" id="smaller" aria-label="Уменьшить">−</button>
+        <span id="zoom-percent" aria-label="Масштаб" class="zoom-percent"></span>
         <button class="btn icon" id="larger" aria-label="Увеличить">+</button>
       </div>
     </div>

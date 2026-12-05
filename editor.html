@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-z0qraHnBj/sYRHlS6EkXujer9BHqtzTxue5wS900cFs='; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lSDpPvymd92laOZvvzq3xxaDfEXXa6gQUSla0d9ZaP4='; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -94,6 +94,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
   .toolbar .view-toggle{font-size:11px;padding:5px 6px}
 }
 @media(min-width:651px){html,body{overflow:hidden}}
+.zoom-percent{min-width:4ch;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -136,9 +137,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
         <span class="page-name">Лист A4 · книжный</span>
       </div>
       <div class="zoom">
-        <button class="btn icon" id="smaller" aria-label="Уменьшить">−</button>
         <button class="btn view-toggle" id="fit" title="Уместить активный лист">Весь лист</button>
         <button class="btn view-toggle" id="fit-all" aria-pressed="false" title="Уместить все листы">Все листы</button>
+        <button class="btn icon" id="smaller" aria-label="Уменьшить">−</button>
+        <span id="zoom-percent" aria-label="Масштаб" class="zoom-percent"></span>
         <button class="btn icon" id="larger" aria-label="Увеличить">+</button>
       </div>
     </div>
@@ -1503,6 +1505,7 @@ function positionElement(item,[x,y]) {
 }
 function setFit(mode) {
   fitted=mode;
+  $('fit').setAttribute('aria-pressed',String(fitted==='active'));
   $('fit-all').setAttribute('aria-pressed',String(fitted==='all'));
 }
 function paintCamera() {
@@ -1513,6 +1516,10 @@ function paintCamera() {
   view.style.setProperty('--grid-y',`${camera[1]}px`);
 }
 function layoutSheets() {
+  const percent=scale*100;
+  $('zoom-percent').textContent=(percent<1?Number(percent.toPrecision(2)):Math.round(percent))+'%';
+  $('smaller').disabled=scale<=.12;
+  $('larger').disabled=scale>=1.9;
   const view=$('viewport'),wrap=$('sheet-wrap'), [width,height]=sheetStep();
   const {factor}=sheetSpacing(scale);
   view.style.setProperty('--cell-width',`${width}px`);
@@ -1527,17 +1534,41 @@ function layoutSheets() {
     if (sheet) positionElement(card,sheetPosition(sheet));
   }
 }
-function fit(custom) {
+// Map an anchor through the paper, title and gap independently. Above the
+// overview scale, titles and gaps keep their screen size while the paper grows.
+function remapSheetAxis(value, before, after) {
+  const stride=before.reduce((sum,n)=>sum+n,0);
+  const cell=Math.floor(value/stride);
+  let offset=value-cell*stride;
+  let result=cell*after.reduce((sum,n)=>sum+n,0);
+  for (let i=0;i<before.length;i++) {
+    if (offset<=before[i]) return result+offset*after[i]/before[i];
+    result+=after[i]; offset-=before[i];
+  }
+  return result;
+}
+function zoomAt(target, anchor) {
+  if (drag || sheetMove || !Number.isFinite(target) || target<=0) return;
+  const next=limit(target,Math.min(.12,scale),1.9);
+  if (next===scale) return;
+  const view=$('viewport');
+  const [x,y]=anchor??[view.clientWidth/2,view.clientHeight/2];
+  const old=sheetSpacing(scale), spacing=sheetSpacing(next);
+  camera=[
+    x-remapSheetAxis(x-camera[0],[W*scale,old.gap],[W*next,spacing.gap]),
+    y-remapSheetAxis(y-camera[1],[old.heading,H*scale,old.gap],[spacing.heading,H*next,spacing.gap])
+  ];
+  scale=next;
+  setFit(false); layoutSheets(); paintCamera();
+}
+function fit() {
   if (sheetMove) return;
-  const view=$('viewport'), sheets=fitted==='all'&&custom===undefined?project.sheets:[activeSheet()];
+  const view=$('viewport'), sheets=fitted==='all'?project.sheets:[activeSheet()];
   const cols=sheets.map(s=>s.col), rows=sheets.map(s=>s.row);
   const col=Math.min(...cols), row=Math.min(...rows);
   const columns=Math.max(...cols)-col+1, lines=Math.max(...rows)-row+1;
   const width=view.clientWidth, height=view.clientHeight;
-  if (custom!==undefined) {
-    setFit(false);
-    scale=limit(custom,.12,1.9);
-  } else if (fitted) {
+  if (fitted) {
     const horizontalGap=SHEET_GAP*(columns-1), verticalGap=SHEET_HEADING*lines+SHEET_GAP*(lines-1);
     const availableWidth=Math.max(1,width-44), availableHeight=Math.max(1,height-44);
     scale=Math.min(.95,(availableWidth-horizontalGap)/(W*columns),(availableHeight-verticalGap)/(H*lines));
@@ -2087,8 +2118,8 @@ $('toggle-pages').onclick=()=>{
   $('toggle-pages').setAttribute('aria-pressed',String(!hidden));
   if (fitted) fit();
 };
-$('larger').onclick=()=>fit(scale*1.2);
-$('smaller').onclick=()=>fit(scale/1.2);
+$('larger').onclick=()=>zoomAt(scale*1.2);
+$('smaller').onclick=()=>zoomAt(scale/1.2);
 $('save').onclick=()=>download('application/json',JSON.stringify(project,null,2),'Блок-схемы.json');
 $('svg-export').onclick=()=>download('image/svg+xml;charset=utf-8',svgContent(),'Блок-схема.svg');
 $('print').onclick=printSheet;
@@ -2117,12 +2148,26 @@ viewport.addEventListener('pointerup',event=>{if(sheetMove?.pointer===event.poin
 for (const type of ['pointercancel','lostpointercapture']) {
   viewport.addEventListener(type,event=>{if(sheetMove?.pointer===event.pointerId) finishSheetMove(true);});
 }
+let gestureScale=null;
+viewport.addEventListener('gesturestart',event=>{
+  event.preventDefault();
+  gestureScale=scale;
+},{passive:false});
+viewport.addEventListener('gesturechange',event=>{
+  event.preventDefault();
+  if (gestureScale!==null) zoomAt(gestureScale*event.scale,workspacePoint(event));
+},{passive:false});
+viewport.addEventListener('gestureend',event=>{
+  event.preventDefault(); gestureScale=null;
+},{passive:false});
 viewport.addEventListener('wheel',event=>{
   event.preventDefault();
-  if (event.ctrlKey||drag) return;
+  if (drag || gestureScale!==null) return;
   const [x,y]=event.deltaMode===2?[viewport.clientWidth,viewport.clientHeight]:
     event.deltaMode===1?[16,16]:[1,1];
-  panWorkspace(-x*event.deltaX,-y*event.deltaY);
+  if (event.ctrlKey) {
+    zoomAt(scale*Math.exp(limit(-event.deltaY*y/100,-2,2)),workspacePoint(event));
+  } else panWorkspace(-x*event.deltaX,-y*event.deltaY);
 },{passive:false});
 new ResizeObserver(()=>{if(fitted) fit();}).observe(viewport);
 fit(); redraw();

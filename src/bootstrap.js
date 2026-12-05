@@ -18,8 +18,8 @@ $('toggle-pages').onclick=()=>{
   $('toggle-pages').setAttribute('aria-pressed',String(!hidden));
   if (fitted) fit();
 };
-$('larger').onclick=()=>fit(scale*1.2);
-$('smaller').onclick=()=>fit(scale/1.2);
+$('larger').onclick=()=>zoomAt(scale*1.2);
+$('smaller').onclick=()=>zoomAt(scale/1.2);
 $('save').onclick=()=>download('application/json',JSON.stringify(project,null,2),'Блок-схемы.json');
 $('svg-export').onclick=()=>download('image/svg+xml;charset=utf-8',svgContent(),'Блок-схема.svg');
 $('print').onclick=printSheet;
@@ -48,12 +48,26 @@ viewport.addEventListener('pointerup',event=>{if(sheetMove?.pointer===event.poin
 for (const type of ['pointercancel','lostpointercapture']) {
   viewport.addEventListener(type,event=>{if(sheetMove?.pointer===event.pointerId) finishSheetMove(true);});
 }
+let gestureScale=null;
+viewport.addEventListener('gesturestart',event=>{
+  event.preventDefault();
+  gestureScale=scale;
+},{passive:false});
+viewport.addEventListener('gesturechange',event=>{
+  event.preventDefault();
+  if (gestureScale!==null) zoomAt(gestureScale*event.scale,workspacePoint(event));
+},{passive:false});
+viewport.addEventListener('gestureend',event=>{
+  event.preventDefault(); gestureScale=null;
+},{passive:false});
 viewport.addEventListener('wheel',event=>{
   event.preventDefault();
-  if (event.ctrlKey||drag) return;
+  if (drag || gestureScale!==null) return;
   const [x,y]=event.deltaMode===2?[viewport.clientWidth,viewport.clientHeight]:
     event.deltaMode===1?[16,16]:[1,1];
-  panWorkspace(-x*event.deltaX,-y*event.deltaY);
+  if (event.ctrlKey) {
+    zoomAt(scale*Math.exp(limit(-event.deltaY*y/100,-2,2)),workspacePoint(event));
+  } else panWorkspace(-x*event.deltaX,-y*event.deltaY);
 },{passive:false});
 new ResizeObserver(()=>{if(fitted) fit();}).observe(viewport);
 fit(); redraw();

@@ -16,6 +16,7 @@ function positionElement(item,[x,y]) {
 }
 function setFit(mode) {
   fitted=mode;
+  $('fit').setAttribute('aria-pressed',String(fitted==='active'));
   $('fit-all').setAttribute('aria-pressed',String(fitted==='all'));
 }
 function paintCamera() {
@@ -26,6 +27,10 @@ function paintCamera() {
   view.style.setProperty('--grid-y',`${camera[1]}px`);
 }
 function layoutSheets() {
+  const percent=scale*100;
+  $('zoom-percent').textContent=(percent<1?Number(percent.toPrecision(2)):Math.round(percent))+'%';
+  $('smaller').disabled=scale<=.12;
+  $('larger').disabled=scale>=1.9;
   const view=$('viewport'),wrap=$('sheet-wrap'), [width,height]=sheetStep();
   const {factor}=sheetSpacing(scale);
   view.style.setProperty('--cell-width',`${width}px`);
@@ -40,17 +45,41 @@ function layoutSheets() {
     if (sheet) positionElement(card,sheetPosition(sheet));
   }
 }
-function fit(custom) {
+// Map an anchor through the paper, title and gap independently. Above the
+// overview scale, titles and gaps keep their screen size while the paper grows.
+function remapSheetAxis(value, before, after) {
+  const stride=before.reduce((sum,n)=>sum+n,0);
+  const cell=Math.floor(value/stride);
+  let offset=value-cell*stride;
+  let result=cell*after.reduce((sum,n)=>sum+n,0);
+  for (let i=0;i<before.length;i++) {
+    if (offset<=before[i]) return result+offset*after[i]/before[i];
+    result+=after[i]; offset-=before[i];
+  }
+  return result;
+}
+function zoomAt(target, anchor) {
+  if (drag || sheetMove || !Number.isFinite(target) || target<=0) return;
+  const next=limit(target,Math.min(.12,scale),1.9);
+  if (next===scale) return;
+  const view=$('viewport');
+  const [x,y]=anchor??[view.clientWidth/2,view.clientHeight/2];
+  const old=sheetSpacing(scale), spacing=sheetSpacing(next);
+  camera=[
+    x-remapSheetAxis(x-camera[0],[W*scale,old.gap],[W*next,spacing.gap]),
+    y-remapSheetAxis(y-camera[1],[old.heading,H*scale,old.gap],[spacing.heading,H*next,spacing.gap])
+  ];
+  scale=next;
+  setFit(false); layoutSheets(); paintCamera();
+}
+function fit() {
   if (sheetMove) return;
-  const view=$('viewport'), sheets=fitted==='all'&&custom===undefined?project.sheets:[activeSheet()];
+  const view=$('viewport'), sheets=fitted==='all'?project.sheets:[activeSheet()];
   const cols=sheets.map(s=>s.col), rows=sheets.map(s=>s.row);
   const col=Math.min(...cols), row=Math.min(...rows);
   const columns=Math.max(...cols)-col+1, lines=Math.max(...rows)-row+1;
   const width=view.clientWidth, height=view.clientHeight;
-  if (custom!==undefined) {
-    setFit(false);
-    scale=limit(custom,.12,1.9);
-  } else if (fitted) {
+  if (fitted) {
     const horizontalGap=SHEET_GAP*(columns-1), verticalGap=SHEET_HEADING*lines+SHEET_GAP*(lines-1);
     const availableWidth=Math.max(1,width-44), availableHeight=Math.max(1,height-44);
     scale=Math.min(.95,(availableWidth-horizontalGap)/(W*columns),(availableHeight-verticalGap)/(H*lines));
