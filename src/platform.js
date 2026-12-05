@@ -1,0 +1,1 @@
+const macHost = window.flowchartMac;

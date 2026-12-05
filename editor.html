@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DacM5MplvjfBW9epGe4WPmtPUsNgWd0cwGBHqwtbobg='; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -159,8 +160,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
     <div id="properties" class="settings"></div>
   </aside>
 </main>
-<script>
-'use strict';
+<script>'use strict';
+const macHost = window.flowchartMac;
+
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
 const arrowDefinition = $('arrow');
@@ -172,7 +174,6 @@ const MAX_SHEETS=20, MAX_PROJECT_BYTES=8*1024*1024;
 const MAX_SHEET_COORD=1000, SHEET_GAP=24, SHEET_HEADING=33;
 const COMPACT_SHEET_SCALE=.25;
 const STORE = 'seminar-flowchart-v1';
-const macHost = window.flowchartMac;
 const SIDE = {bottom:[0,1], left:[-1,0], right:[1,0], top:[0,-1]};
 const TYPES = {
   terminal: {name:'Начало / конец', text:'Начало'},
@@ -183,14 +184,6 @@ const TYPES = {
   connector: {name:'Соединитель', text:'A'}
 };
 const copy = value => JSON.parse(JSON.stringify(value));
-let project = load();
-let state = activeSheet().model;
-useGrid();
-let selection = null, clipboard = null, mode = 'select', route = null, drag = null, hover = null;
-let undo = [], redo = [], scale = 1, fitted = project.sheets.length>1?'all':'active', notice = '', editing = null;
-let pageLayoutKey = '', draggedSheet = null;
-let camera = [0,0], sheetMove = null;
-
 function empty() {
   return {version:1, layoutVersion:2, nodes:[], edges:[], grid:true, snap:true, side:true, columns:DEFAULT_COLS, rows:DEFAULT_ROWS};
 }
@@ -228,7 +221,144 @@ function example(which) {
   }
   return model;
 }
+function newProject(model) {
+  const key=id();
+  return {version:2,active:key,sheets:[{id:key,name:'Лист 1',col:0,row:0,model}]};
+}
+function validSheetCoord(value) {return Number.isInteger(value)&&Math.abs(value)<=MAX_SHEET_COORD;}
+function sortSheets(sheets) {sheets.sort((a,b)=>a.row-b.row||a.col-b.col);}
+function sheetAt(col,row) {return project.sheets.find(sheet=>sheet.col===col&&sheet.row===row);}
+function id() {return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);}
+function node(id) {return state.nodes.find(n => n.id===id);}
+function edge(id) {return state.edges.find(e => e.id===id);}
+
 function limit(v, a, b) {return Math.min(b, Math.max(a,v));}
+function makeGrid({columns,rows},oldLayout=false) {
+  const wide=columns>=4&&!oldLayout;
+  const pitchX=columns>1?Math.floor(Math.min(210,(wide?510:540)/(columns-1))):210;
+  const pitchY=rows>1?Math.floor(Math.min(84,924/(rows-1))):84;
+  const x=Array.from({length:columns},(_,i)=>W/2+(wide?12:0)+(i-(columns-1)/2)*pitchX);
+  const y=Array.from({length:rows},(_,i)=>90+i*pitchY);
+  const factor=Math.min(1,(pitchX-24)/BW,(pitchY-12)/BH);
+  const ordered=[...x].sort((a,b)=>Math.abs(a-W/2)-Math.abs(b-W/2));
+  return {x,y,pitchX,pitchY,factor,cells:ordered.flatMap(col=>y.map(row=>[col,row])),
+    left:Math.max(53,x[0]-BW*factor/2-35),right:Math.min(W-45,x.at(-1)+BW*factor/2+35),
+    bottom:y.at(-1)+Math.min(40,pitchY/2)};
+}
+function useGrid() {
+  grid=makeGrid(state);
+  COLS=grid.x;
+  ROWS=grid.y;
+  CELLS=grid.cells;
+}
+function blockX(x,layout=grid) {return limit(x,LETTER_GUTTER+BW*layout.factor/2,W-25-BW*layout.factor/2);}
+function blockWidth(n) {return (n.type==='connector'?BH:BW)*grid.factor;}
+function blockHeight() {return BH*grid.factor;}
+function pointAt(n,port,dist=0) {
+  const [dx,dy]=SIDE[port];
+  return [n.x+dx*(blockWidth(n)/2+dist),n.y+dy*(blockHeight()/2+dist)];
+}
+function eq(a,b) {return Math.abs(a[0]-b[0])<.01 && Math.abs(a[1]-b[1])<.01;}
+function simplify(points) {
+  const out=[];
+  for (const b of points) {
+    const a=out.at(-1), p=out.at(-2);
+    if (a && eq(a,b)) continue;
+    if (p && ((p[0]===a[0] && a[0]===b[0] && (a[1]-p[1])*(b[1]-a[1])>=0) ||
+      (p[1]===a[1] && a[1]===b[1] && (a[0]-p[0])*(b[0]-a[0])>=0))) out.pop();
+    out.push(b);
+  }
+  return out;
+}
+function joints(a,b,verticalFirst=false) {
+  return [verticalFirst?[a[0],b[1]]:[b[0],a[1]], b];
+}
+function crossing(points,n, pad=1) {
+  const hw=blockWidth(n)/2+pad, hh=blockHeight()/2+pad;
+  return points.slice(1).some(([x,y],i)=>{
+    const [a,b]=points[i];
+    if (Math.abs(a-x)<.01) return Math.abs(x-n.x)<hw &&
+      Math.max(y,b)>n.y-hh && Math.min(y,b)<n.y+hh;
+    return Math.abs(y-n.y)<hh && Math.max(x,a)>n.x-hw && Math.min(x,a)<n.x+hw;
+  });
+}
+function segmentContact(a,b,c,d) {
+  const ordered=(x,y)=>[Math.min(x,y),Math.max(x,y)];
+  const inside=(x,low,high)=>x>=low-.01&&x<=high+.01;
+  const av=Math.abs(a[0]-b[0])<.01, cv=Math.abs(c[0]-d[0])<.01;
+  if (av===cv) {
+    const fixed=av?0:1, along=1-fixed;
+    if (Math.abs(a[fixed]-c[fixed])>=.01) return [];
+    const [ab0,ab1]=ordered(a[along],b[along]);
+    const [cd0,cd1]=ordered(c[along],d[along]);
+    const low=Math.max(ab0,cd0), high=Math.min(ab1,cd1);
+    if (high<low-.01) return [];
+    const point=v=>av?[a[0],v]:[v,a[1]];
+    return high-low>.01?[point(low),point(high)]:[point(low)];
+  }
+  const vertical=av?[a,b]:[c,d], horizontal=av?[c,d]:[a,b];
+  const x=vertical[0][0],y=horizontal[0][1];
+  return inside(x,...ordered(horizontal[0][0],horizontal[1][0]))&&inside(y,...ordered(vertical[0][1],vertical[1][1]))?[[x,y]]:[];
+}
+function segmentPath(start,end,points,port,joinAxis) {
+  const vertices=points.map(p=>p.slice());
+  const first=vertices[0], last=vertices.at(-1);
+  if (port==='bottom') {
+    first[0]=start[0]; first[1]=Math.max(start[1]+1,first[1]);
+  } else {
+    first[1]=start[1];
+    first[0]=port==='left'?Math.min(start[0]-1,first[0]):Math.max(start[0]+1,first[0]);
+  }
+  if (joinAxis==='horizontal') last[1]=end[1];
+  else {
+    last[0]=end[0];
+    if (!joinAxis) last[1]=Math.min(end[1]-1,last[1]);
+  }
+  return manual(start,end,vertices,port,joinAxis);
+}
+function shiftSegment(points,index,axis,offset) {
+  const a=points[index], b=points[index+1], along=1-axis;
+  const length=b[along]-a[along];
+  const padding=Math.sign(length)*Math.min(14,Math.abs(length)/4);
+  const first=index===0,last=index===points.length-2;
+  const start=a.slice(),end=b.slice();
+  if (first) start[along]+=padding;
+  if (last) end[along]-=padding;
+  const movedStart=start.slice(),movedEnd=end.slice();
+  movedStart[axis]+=offset; movedEnd[axis]+=offset;
+  return simplify([
+    ...points.slice(0,index),
+    ...(first?[a,start]:[]),movedStart,movedEnd,...(last?[end,b]:[]),
+    ...points.slice(index+2)
+  ]);
+}
+function addBend(points,index,axis,alongValue,offset) {
+  const a=points[index],b=points[index+1], along=1-axis;
+  const length=Math.abs(b[along]-a[along]);
+  const inset=Math.min(12,length/4), span=Math.min(36,length-2*inset);
+  const low=Math.min(a[along],b[along])+inset, high=Math.max(a[along],b[along])-inset;
+  const center=limit(alongValue,low+span/2,high-span/2);
+  const direction=Math.sign(b[along]-a[along]);
+  const first=a.slice(),last=b.slice();
+  first[along]=center-direction*span/2;
+  last[along]=center+direction*span/2;
+  const next=first.slice(),prev=last.slice();
+  next[axis]+=offset; prev[axis]+=offset;
+  return simplify([...points.slice(0,index+1),first,next,prev,last,...points.slice(index+1)]);
+}
+function dPath(p) {return p.map(([x,y],i)=>`${i?'L':'M'}${x} ${y}`).join(' ');}
+function needsTip(p) {return p.some((a,i)=>i>0&&(a[0]<p[i-1][0]-.01||a[1]<p[i-1][1]-.01));}
+function nearestOn(p,xy) {
+  let best=null;
+  for (let i=0;i<p.length-1;i++) {
+    const [a,b]=[p[i],p[i+1]], dx=b[0]-a[0],dy=b[1]-a[1];
+    const t=limit(((xy[0]-a[0])*dx+(xy[1]-a[1])*dy)/(dx*dx+dy*dy || 1),0,1);
+    const point=[a[0]+dx*t,a[1]+dy*t], dist=Math.hypot(point[0]-xy[0],point[1]-xy[1]);
+    if (!best || dist<best.dist) best={point, dist, segment:i,t};
+  }
+  return best;
+}
+
 function normalized(data) {
   if (data?.version !== 1 || !Array.isArray(data.nodes) || !Array.isArray(data.edges) ||
     data.nodes.length > 250 || data.edges.length > 500) throw new Error('Файл не похож на проект редактора.');
@@ -272,34 +402,6 @@ function normalized(data) {
   for (const n of nodes) n.x=blockX(n.x,layout);
   return model;
 }
-function makeGrid({columns,rows},oldLayout=false) {
-  const wide=columns>=4&&!oldLayout;
-  const pitchX=columns>1?Math.floor(Math.min(210,(wide?510:540)/(columns-1))):210;
-  const pitchY=rows>1?Math.floor(Math.min(84,924/(rows-1))):84;
-  const x=Array.from({length:columns},(_,i)=>W/2+(wide?12:0)+(i-(columns-1)/2)*pitchX);
-  const y=Array.from({length:rows},(_,i)=>90+i*pitchY);
-  const factor=Math.min(1,(pitchX-24)/BW,(pitchY-12)/BH);
-  const ordered=[...x].sort((a,b)=>Math.abs(a-W/2)-Math.abs(b-W/2));
-  return {x,y,pitchX,pitchY,factor,cells:ordered.flatMap(col=>y.map(row=>[col,row])),
-    left:Math.max(53,x[0]-BW*factor/2-35),right:Math.min(W-45,x.at(-1)+BW*factor/2+35),
-    bottom:y.at(-1)+Math.min(40,pitchY/2)};
-}
-function useGrid() {
-  grid=makeGrid(state);
-  COLS=grid.x;
-  ROWS=grid.y;
-  CELLS=grid.cells;
-}
-function blockX(x,layout=grid) {return limit(x,LETTER_GUTTER+BW*layout.factor/2,W-25-BW*layout.factor/2);}
-function blockWidth(n) {return (n.type==='connector'?BH:BW)*grid.factor;}
-function blockHeight() {return BH*grid.factor;}
-function newProject(model) {
-  const key=id();
-  return {version:2,active:key,sheets:[{id:key,name:'Лист 1',col:0,row:0,model}]};
-}
-function validSheetCoord(value) {return Number.isInteger(value)&&Math.abs(value)<=MAX_SHEET_COORD;}
-function sortSheets(sheets) {sheets.sort((a,b)=>a.row-b.row||a.col-b.col);}
-function sheetAt(col,row) {return project.sheets.find(sheet=>sheet.col===col&&sheet.row===row);}
 function normalizedProject(data) {
   if (data?.version!==2) return newProject(normalized(data));
   if (!Array.isArray(data.sheets)||!data.sheets.length||data.sheets.length>MAX_SHEETS)
@@ -327,62 +429,9 @@ function normalizedProject(data) {
   sortSheets(sheets);
   return {version:2,sheets,active};
 }
+
 function activeSheet() {return project.sheets.find(sheet=>sheet.id===project.active);}
 function setModel(model) {state=model;activeSheet().model=model;}
-function load() {
-  try {
-    const raw = macHost ? macHost.initialProject : localStorage.getItem(STORE);
-    if (raw) return normalizedProject(JSON.parse(raw));
-  }
-  catch {}
-  return newProject(example('main'));
-}
-function saveLocal() {
-  const data=JSON.stringify(project);
-  if (macHost) macHost.send('autosave',data);
-  else {
-    try {localStorage.setItem(STORE,data);}
-    catch {notice='Автосохранение недоступно. Сохрани проект в файл.';}
-  }
-  refreshThumbnail();
-}
-function pushHistory(item) {
-  undo.push(item); if (undo.length > 70) undo.shift();
-  redo.length = 0;
-}
-function remember(previous=copy(state)) {pushHistory({sheet:project.active,model:previous});}
-const crossingNotice='Изменение создало бы пересечение линий. Выбери другой маршрут.';
-function change(fn,{checkRoutes=false,movedBlocks,done}={}) {
-  const previous=copy(state), before=checkRoutes?routeConflicts():null;
-  const beforeMove=movedBlocks?positionIssues():null;
-  fn();
-  useGrid();
-  const placement=beforeMove&&repairMovedRoutes(new Set(movedBlocks),beforeMove);
-  if ((before&&hasNewConflicts(before))||placement?.issues.length) {
-    setModel(previous); notice=crossingNotice; redraw(); return false;
-  }
-  remember(previous);
-  done?.();
-  notice=placement?.rerouted?'Маршруты перестроены с учётом новых позиций блоков.':'';
-  saveLocal(); redraw(); return true;
-}
-function restore(from,to) {
-  if (!from.length||sheetMove) return;
-  const entry=from.pop();
-  if (entry.project) {
-    to.push({project:copy(project)});
-    project=entry.project;
-    state=activeSheet().model;
-  } else {
-    const sheet=project.sheets.find(item=>item.id===entry.sheet);
-    if (!sheet) return;
-    to.push({sheet:sheet.id,model:copy(sheet.model)});
-    project.active=sheet.id;
-    setModel(entry.model);
-  }
-  selection=null; stopRoute(); notice=''; pageLayoutKey='';
-  redraw(); saveLocal(); revealActiveSheet();
-}
 function replace(model) {
   change(() => {setModel(model); selection=null; stopRoute();});
 }
@@ -469,53 +518,45 @@ function removeSheet() {
   project.sheets.splice(index,1);
   activateSheet(project.sheets[Math.min(index,project.sheets.length-1)].id);
 }
-function id() {return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);}
-function node(id) {return state.nodes.find(n => n.id===id);}
-function edge(id) {return state.edges.find(e => e.id===id);}
-function el(name,attrs={},parent=null) {
-  const item=document.createElementNS(NS,name);
-  for (const [k,v] of Object.entries(attrs)) item.setAttribute(k,v);
-  if (parent) parent.append(item);
-  return item;
+
+function pushHistory(item) {
+  undo.push(item); if (undo.length > 70) undo.shift();
+  redo.length = 0;
 }
-function text(parent,value,attrs) {const result=el('text',attrs,parent); result.textContent=value; return result;}
-function figure(g,type) {
-  const a=BW/2,b=BH/2;
-  if (type==='condition') {el('polygon',{points:`0,${-b} ${a},0 0,${b} ${-a},0`,class:'node-shape'},g); return;}
-  if (type==='io') {el('polygon',{points:`${-a+12},${-b} ${a},${-b} ${a-12},${b} ${-a},${b}`,class:'node-shape'},g); return;}
-  if (type==='connector') {el('circle',{r:BH/2,class:'node-shape'},g);return;}
-  el('rect',{x:-a,y:-b,width:BW,height:BH,rx:type==='terminal'?b:0,class:'node-shape'},g);
-  if (type==='call') for (const x of [-a+10,a-10])
-    el('path',{d:`M${x} ${-b}V${b}`,class:'node-shape'},g);
-}
-function pointAt(n,port,dist=0) {
-  const [dx,dy]=SIDE[port];
-  return [n.x+dx*(blockWidth(n)/2+dist),n.y+dy*(blockHeight()/2+dist)];
-}
-function eq(a,b) {return Math.abs(a[0]-b[0])<.01 && Math.abs(a[1]-b[1])<.01;}
-function simplify(points) {
-  const out=[];
-  for (const b of points) {
-    const a=out.at(-1), p=out.at(-2);
-    if (a && eq(a,b)) continue;
-    if (p && ((p[0]===a[0] && a[0]===b[0] && (a[1]-p[1])*(b[1]-a[1])>=0) ||
-      (p[1]===a[1] && a[1]===b[1] && (a[0]-p[0])*(b[0]-a[0])>=0))) out.pop();
-    out.push(b);
+function remember(previous=copy(state)) {pushHistory({sheet:project.active,model:previous});}
+const crossingNotice='Изменение создало бы пересечение линий. Выбери другой маршрут.';
+function change(fn,{checkRoutes=false,movedBlocks,done}={}) {
+  const previous=copy(state), before=checkRoutes?routeConflicts():null;
+  const beforeMove=movedBlocks?positionIssues():null;
+  fn();
+  useGrid();
+  const placement=beforeMove&&repairMovedRoutes(new Set(movedBlocks),beforeMove);
+  if ((before&&hasNewConflicts(before))||placement?.issues.length) {
+    setModel(previous); notice=crossingNotice; redraw(); return false;
   }
-  return out;
+  remember(previous);
+  done?.();
+  notice=placement?.rerouted?'Маршруты перестроены с учётом новых позиций блоков.':'';
+  saveLocal(); redraw(); return true;
 }
-function joints(a,b,verticalFirst=false) {
-  return [verticalFirst?[a[0],b[1]]:[b[0],a[1]], b];
+function restore(from,to) {
+  if (!from.length||sheetMove) return;
+  const entry=from.pop();
+  if (entry.project) {
+    to.push({project:copy(project)});
+    project=entry.project;
+    state=activeSheet().model;
+  } else {
+    const sheet=project.sheets.find(item=>item.id===entry.sheet);
+    if (!sheet) return;
+    to.push({sheet:sheet.id,model:copy(sheet.model)});
+    project.active=sheet.id;
+    setModel(entry.model);
+  }
+  selection=null; stopRoute(); notice=''; pageLayoutKey='';
+  redraw(); saveLocal(); revealActiveSheet();
 }
-function crossing(points,n, pad=1) {
-  const hw=blockWidth(n)/2+pad, hh=blockHeight()/2+pad;
-  return points.slice(1).some(([x,y],i)=>{
-    const [a,b]=points[i];
-    if (Math.abs(a-x)<.01) return Math.abs(x-n.x)<hw &&
-      Math.max(y,b)>n.y-hh && Math.min(y,b)<n.y+hh;
-    return Math.abs(y-n.y)<hh && Math.max(x,a)>n.x-hw && Math.min(x,a)<n.x+hw;
-  });
-}
+
 function autoRoute(a,b,from,to,port,context=null) {
   const mid=(a[1]+b[1])/2;
   const outside=n=>n?[n.x-blockWidth(n)/2-12,n.x+blockWidth(n)/2+12]:[];
@@ -645,24 +686,6 @@ function manual(start,end,points,port,joinAxis) {
   }
   return p;
 }
-function segmentContact(a,b,c,d) {
-  const ordered=(x,y)=>[Math.min(x,y),Math.max(x,y)];
-  const inside=(x,low,high)=>x>=low-.01&&x<=high+.01;
-  const av=Math.abs(a[0]-b[0])<.01, cv=Math.abs(c[0]-d[0])<.01;
-  if (av===cv) {
-    const fixed=av?0:1, along=1-fixed;
-    if (Math.abs(a[fixed]-c[fixed])>=.01) return [];
-    const [ab0,ab1]=ordered(a[along],b[along]);
-    const [cd0,cd1]=ordered(c[along],d[along]);
-    const low=Math.max(ab0,cd0), high=Math.min(ab1,cd1);
-    if (high<low-.01) return [];
-    const point=v=>av?[a[0],v]:[v,a[1]];
-    return high-low>.01?[point(low),point(high)]:[point(low)];
-  }
-  const vertical=av?[a,b]:[c,d], horizontal=av?[c,d]:[a,b];
-  const x=vertical[0][0],y=horizontal[0][1];
-  return inside(x,...ordered(horizontal[0][0],horizontal[1][0]))&&inside(y,...ordered(vertical[0][1],vertical[1][1]))?[[x,y]]:[];
-}
 function linesConflict(e,p,f,q) {
   const sameExit=e.from===f.from&&effectivePort(e)===effectivePort(f);
   const sameEntry=e.to&&e.to===f.to;
@@ -746,63 +769,22 @@ function repairMovedRoutes(moved,previousIssues) {
   }
   return {rerouted, issues};
 }
-function segmentPath(start,end,points,port,joinAxis) {
-  const vertices=points.map(p=>p.slice());
-  const first=vertices[0], last=vertices.at(-1);
-  if (port==='bottom') {
-    first[0]=start[0]; first[1]=Math.max(start[1]+1,first[1]);
-  } else {
-    first[1]=start[1];
-    first[0]=port==='left'?Math.min(start[0]-1,first[0]):Math.max(start[0]+1,first[0]);
-  }
-  if (joinAxis==='horizontal') last[1]=end[1];
-  else {
-    last[0]=end[0];
-    if (!joinAxis) last[1]=Math.min(end[1]-1,last[1]);
-  }
-  return manual(start,end,vertices,port,joinAxis);
+
+function el(name,attrs={},parent=null) {
+  const item=document.createElementNS(NS,name);
+  for (const [k,v] of Object.entries(attrs)) item.setAttribute(k,v);
+  if (parent) parent.append(item);
+  return item;
 }
-function shiftSegment(points,index,axis,offset) {
-  const a=points[index], b=points[index+1], along=1-axis;
-  const length=b[along]-a[along];
-  const padding=Math.sign(length)*Math.min(14,Math.abs(length)/4);
-  const first=index===0,last=index===points.length-2;
-  const start=a.slice(),end=b.slice();
-  if (first) start[along]+=padding;
-  if (last) end[along]-=padding;
-  const movedStart=start.slice(),movedEnd=end.slice();
-  movedStart[axis]+=offset; movedEnd[axis]+=offset;
-  return simplify([
-    ...points.slice(0,index),
-    ...(first?[a,start]:[]),movedStart,movedEnd,...(last?[end,b]:[]),
-    ...points.slice(index+2)
-  ]);
-}
-function addBend(points,index,axis,alongValue,offset) {
-  const a=points[index],b=points[index+1], along=1-axis;
-  const length=Math.abs(b[along]-a[along]);
-  const inset=Math.min(12,length/4), span=Math.min(36,length-2*inset);
-  const low=Math.min(a[along],b[along])+inset, high=Math.max(a[along],b[along])-inset;
-  const center=limit(alongValue,low+span/2,high-span/2);
-  const direction=Math.sign(b[along]-a[along]);
-  const first=a.slice(),last=b.slice();
-  first[along]=center-direction*span/2;
-  last[along]=center+direction*span/2;
-  const next=first.slice(),prev=last.slice();
-  next[axis]+=offset; prev[axis]+=offset;
-  return simplify([...points.slice(0,index+1),first,next,prev,last,...points.slice(index+1)]);
-}
-function dPath(p) {return p.map(([x,y],i)=>`${i?'L':'M'}${x} ${y}`).join(' ');}
-function needsTip(p) {return p.some((a,i)=>i>0&&(a[0]<p[i-1][0]-.01||a[1]<p[i-1][1]-.01));}
-function nearestOn(p,xy) {
-  let best=null;
-  for (let i=0;i<p.length-1;i++) {
-    const [a,b]=[p[i],p[i+1]], dx=b[0]-a[0],dy=b[1]-a[1];
-    const t=limit(((xy[0]-a[0])*dx+(xy[1]-a[1])*dy)/(dx*dx+dy*dy || 1),0,1);
-    const point=[a[0]+dx*t,a[1]+dy*t], dist=Math.hypot(point[0]-xy[0],point[1]-xy[1]);
-    if (!best || dist<best.dist) best={point, dist, segment:i,t};
-  }
-  return best;
+function text(parent,value,attrs) {const result=el('text',attrs,parent); result.textContent=value; return result;}
+function figure(g,type) {
+  const a=BW/2,b=BH/2;
+  if (type==='condition') {el('polygon',{points:`0,${-b} ${a},0 0,${b} ${-a},0`,class:'node-shape'},g); return;}
+  if (type==='io') {el('polygon',{points:`${-a+12},${-b} ${a},${-b} ${a-12},${b} ${-a},${b}`,class:'node-shape'},g); return;}
+  if (type==='connector') {el('circle',{r:BH/2,class:'node-shape'},g);return;}
+  el('rect',{x:-a,y:-b,width:BW,height:BH,rx:type==='terminal'?b:0,class:'node-shape'},g);
+  if (type==='call') for (const x of [-a+10,a-10])
+    el('path',{d:`M${x} ${-b}V${b}`,class:'node-shape'},g);
 }
 function plotAddress(parent) {
   for (const [i,x] of COLS.entries()) text(parent,i+1,{x,y:35,'text-anchor':'middle',class:'address-label'});
@@ -930,6 +912,42 @@ function drawOverlay(cache=paths()) {
   el('path',{d,class:'edge preview'},$('overlay'));
   for (const [x,y] of [...route.points,end]) el('circle',{cx:x,cy:y,r:4,class:'point'},$('overlay'));
 }
+const EXPORT_STYLE=`
+.node-shape{fill:#fff;stroke:#16567d;stroke-width:2}
+.node-text{font:17px Arial,sans-serif;fill:#17272f}
+.node-text.small{font-size:14px}
+.edge{fill:none;stroke:#263940;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.edge-label{font:15px Arial,sans-serif;fill:#21343d;stroke:#fff;stroke-width:4;paint-order:stroke}
+.address-label{font:600 17px Arial,sans-serif;fill:#405565}`;
+function drawSheetSvg(marker='arrow') {
+  const sheet=el('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H});
+  if (marker==='arrow') el('style',{},sheet).textContent=EXPORT_STYLE;
+  const defs=el('defs',{},sheet);
+  const arrow=arrowDefinition.cloneNode(true);
+  arrow.setAttribute('id',marker); defs.append(arrow);
+  el('rect',{width:W,height:H,fill:'#fff'},sheet);
+  if (state.grid) plotAddress(sheet);
+  const p=paths();
+  for (const e of state.edges) drawEdge(sheet,e,p.get(e.id),false,false,marker);
+  for (const n of state.nodes) drawNode(sheet,n,false);
+  return sheet;
+}
+function svgContent() {return new XMLSerializer().serializeToString(drawSheetSvg());}
+function sheetPreview(sheet,role) {
+  const previous=state;
+  state=sheet.model; useGrid();
+  try {
+    const paper=drawSheetSvg(`${role}-arrow-${sheet.id}`);
+    paper.setAttribute('aria-hidden','true');
+    if (role==='paper') paper.setAttribute('class','sheet');
+    return paper;
+  } finally {state=previous; useGrid();}
+}
+function refreshThumbnail() {
+  const current=$('sheet-list').querySelector('.thumbnail.active > svg');
+  if (current) current.replaceWith(sheetPreview(activeSheet(),'thumb'));
+}
+
 function control(tag,attrs,parent,label) {
   const input=document.createElement(tag);
   Object.assign(input,attrs);
@@ -1092,6 +1110,7 @@ function renderProperties() {
   option(panel,'Боковые выходы из ромба',state.side,checked=>{state.side=checked;},{checkRoutes:true});
   hint(panel,'У остальных блоков выход снизу. Линия входит в следующий блок сверху. Наконечник нужен при движении влево или вверх.');
 }
+
 function stopRoute() {route=null; hover=null; mode='select';}
 function begin(from,port,existing=null) {
   selection=null; mode='link'; route={from,port,points:[],existing};
@@ -1348,6 +1367,7 @@ function finish(target) {
   },{checkRoutes:!data.points.length,done:()=>{stopRoute(); selection={kind:'edge',id:data.id};}});
   if (route&&old) route.existing=edge(old.id);
 }
+
 function sheetSpacing(zoom) {
   const factor=Math.min(1,zoom/COMPACT_SHEET_SCALE);
   return {gap:SHEET_GAP*factor,heading:SHEET_HEADING*factor,factor};
@@ -1506,6 +1526,86 @@ function finishSheetMove(cancelled) {
   } else if (move.cell) placeSheet(move.sheet,...move.cell);
   else activateSheet(move.sheet.id,false);
 }
+function syncSheetViews() {
+  const key=JSON.stringify([project.active,project.sheets.map(s=>[s.id,s.name,s.col,s.row])]);
+  if (key===pageLayoutKey) return;
+  pageLayoutKey=key;
+  const board=$('board'), wrap=$('sheet-wrap'), list=$('sheet-list');
+  const cards=document.createDocumentFragment(), thumbs=document.createDocumentFragment();
+  const scroll=[list.scrollLeft,list.scrollTop];
+  for (const [index,sheet] of project.sheets.entries()) {
+    const active=sheet.id===project.active;
+    const thumb=control('button',{type:'button',className:`thumbnail${active?' active':''}`,draggable:true,
+      title:`${sheet.name} · перетащи, чтобы изменить порядок`},thumbs);
+    thumb.dataset.sheet=sheet.id;
+    thumb.setAttribute('aria-current',String(active));
+    thumb.append(sheetPreview(sheet,'thumb'));
+    control('span',{},thumb,sheet.name);
+    thumb.addEventListener('click',()=>activateSheet(sheet.id));
+    thumb.addEventListener('dragstart',event=>{
+      draggedSheet=sheet.id;
+      event.dataTransfer.effectAllowed='move';
+      event.dataTransfer.setData('text/plain',sheet.id);
+    });
+    thumb.addEventListener('dragover',event=>{
+      if (!draggedSheet||draggedSheet===sheet.id) return;
+      event.preventDefault(); event.dataTransfer.dropEffect='move'; thumb.classList.add('drop-target');
+    });
+    thumb.addEventListener('dragleave',()=>thumb.classList.remove('drop-target'));
+    thumb.addEventListener('dragend',()=>{
+      draggedSheet=null;
+      for (const item of list.querySelectorAll('.drop-target')) item.classList.remove('drop-target');
+    });
+    thumb.addEventListener('drop',event=>{
+      event.preventDefault(); thumb.classList.remove('drop-target');
+      if (!draggedSheet) return;
+      const from=project.sheets.findIndex(s=>s.id===draggedSheet);
+      if (from>=0) reorderSheet(draggedSheet,index-from);
+      draggedSheet=null;
+    });
+    const card=control('section',{className:`sheet-card ${active?'active':'inactive'}`},cards);
+    card.dataset.sheet=sheet.id;
+    const grip=control('button',{type:'button',className:'sheet-grip',
+      title:`${sheet.name} · перетащи в ячейку`},card,sheet.name);
+    grip.addEventListener('pointerdown',event=>startSheetMove(event,sheet,card));
+    grip.addEventListener('click',()=>activateSheet(sheet.id,false));
+    card.append(active?board:sheetPreview(sheet,'paper'));
+    if (!active) {
+      card.addEventListener('click',()=>activateSheet(sheet.id,false));
+    }
+  }
+  wrap.replaceChildren(cards); list.replaceChildren(thumbs); [list.scrollLeft,list.scrollTop]=scroll;
+  $('add-sheet').disabled=project.sheets.length>=MAX_SHEETS;
+  layoutSheets();
+}
+
+function load() {
+  try {
+    const raw = macHost ? macHost.initialProject : localStorage.getItem(STORE);
+    if (raw) return normalizedProject(JSON.parse(raw));
+  }
+  catch {}
+  return newProject(example('main'));
+}
+function saveLocal() {
+  const data=JSON.stringify(project);
+  if (macHost) macHost.send('autosave',data);
+  else {
+    try {localStorage.setItem(STORE,data);}
+    catch {notice='Автосохранение недоступно. Сохрани проект в файл.';}
+  }
+  refreshThumbnail();
+}
+
+let project = load();
+let state = activeSheet().model;
+useGrid();
+let selection = null, clipboard = null, mode = 'select', route = null, drag = null, hover = null;
+let undo = [], redo = [], scale = 1, fitted = project.sheets.length>1?'all':'active', notice = '', editing = null;
+let pageLayoutKey = '', draggedSheet = null;
+let camera = [0,0], sheetMove = null;
+
+
 function focusNodeText() {
   $('node-value')?.focus();
   $('node-value')?.select();
@@ -1726,93 +1826,7 @@ $('board').addEventListener('keydown',event=>{
   else if (!route) choose(n?'node':'edge',n||e,true);
 });
 
-const EXPORT_STYLE=`
-.node-shape{fill:#fff;stroke:#16567d;stroke-width:2}
-.node-text{font:17px Arial,sans-serif;fill:#17272f}
-.node-text.small{font-size:14px}
-.edge{fill:none;stroke:#263940;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.edge-label{font:15px Arial,sans-serif;fill:#21343d;stroke:#fff;stroke-width:4;paint-order:stroke}
-.address-label{font:600 17px Arial,sans-serif;fill:#405565}`;
-function drawSheetSvg(marker='arrow') {
-  const sheet=el('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H});
-  if (marker==='arrow') el('style',{},sheet).textContent=EXPORT_STYLE;
-  const defs=el('defs',{},sheet);
-  const arrow=arrowDefinition.cloneNode(true);
-  arrow.setAttribute('id',marker); defs.append(arrow);
-  el('rect',{width:W,height:H,fill:'#fff'},sheet);
-  if (state.grid) plotAddress(sheet);
-  const p=paths();
-  for (const e of state.edges) drawEdge(sheet,e,p.get(e.id),false,false,marker);
-  for (const n of state.nodes) drawNode(sheet,n,false);
-  return sheet;
-}
-function svgContent() {return new XMLSerializer().serializeToString(drawSheetSvg());}
-function sheetPreview(sheet,role) {
-  const previous=state;
-  state=sheet.model; useGrid();
-  try {
-    const paper=drawSheetSvg(`${role}-arrow-${sheet.id}`);
-    paper.setAttribute('aria-hidden','true');
-    if (role==='paper') paper.setAttribute('class','sheet');
-    return paper;
-  } finally {state=previous; useGrid();}
-}
-function refreshThumbnail() {
-  const current=$('sheet-list').querySelector('.thumbnail.active > svg');
-  if (current) current.replaceWith(sheetPreview(activeSheet(),'thumb'));
-}
-function syncSheetViews() {
-  const key=JSON.stringify([project.active,project.sheets.map(s=>[s.id,s.name,s.col,s.row])]);
-  if (key===pageLayoutKey) return;
-  pageLayoutKey=key;
-  const board=$('board'), wrap=$('sheet-wrap'), list=$('sheet-list');
-  const cards=document.createDocumentFragment(), thumbs=document.createDocumentFragment();
-  const scroll=[list.scrollLeft,list.scrollTop];
-  for (const [index,sheet] of project.sheets.entries()) {
-    const active=sheet.id===project.active;
-    const thumb=control('button',{type:'button',className:`thumbnail${active?' active':''}`,draggable:true,
-      title:`${sheet.name} · перетащи, чтобы изменить порядок`},thumbs);
-    thumb.dataset.sheet=sheet.id;
-    thumb.setAttribute('aria-current',String(active));
-    thumb.append(sheetPreview(sheet,'thumb'));
-    control('span',{},thumb,sheet.name);
-    thumb.addEventListener('click',()=>activateSheet(sheet.id));
-    thumb.addEventListener('dragstart',event=>{
-      draggedSheet=sheet.id;
-      event.dataTransfer.effectAllowed='move';
-      event.dataTransfer.setData('text/plain',sheet.id);
-    });
-    thumb.addEventListener('dragover',event=>{
-      if (!draggedSheet||draggedSheet===sheet.id) return;
-      event.preventDefault(); event.dataTransfer.dropEffect='move'; thumb.classList.add('drop-target');
-    });
-    thumb.addEventListener('dragleave',()=>thumb.classList.remove('drop-target'));
-    thumb.addEventListener('dragend',()=>{
-      draggedSheet=null;
-      for (const item of list.querySelectorAll('.drop-target')) item.classList.remove('drop-target');
-    });
-    thumb.addEventListener('drop',event=>{
-      event.preventDefault(); thumb.classList.remove('drop-target');
-      if (!draggedSheet) return;
-      const from=project.sheets.findIndex(s=>s.id===draggedSheet);
-      if (from>=0) reorderSheet(draggedSheet,index-from);
-      draggedSheet=null;
-    });
-    const card=control('section',{className:`sheet-card ${active?'active':'inactive'}`},cards);
-    card.dataset.sheet=sheet.id;
-    const grip=control('button',{type:'button',className:'sheet-grip',
-      title:`${sheet.name} · перетащи в ячейку`},card,sheet.name);
-    grip.addEventListener('pointerdown',event=>startSheetMove(event,sheet,card));
-    grip.addEventListener('click',()=>activateSheet(sheet.id,false));
-    card.append(active?board:sheetPreview(sheet,'paper'));
-    if (!active) {
-      card.addEventListener('click',()=>activateSheet(sheet.id,false));
-    }
-  }
-  wrap.replaceChildren(cards); list.replaceChildren(thumbs); [list.scrollLeft,list.scrollTop]=scroll;
-  $('add-sheet').disabled=project.sheets.length>=MAX_SHEETS;
-  layoutSheets();
-}
+
 function download(type,contents,name) {
   if (macHost) {macHost.send(type.startsWith('image/svg')?'saveSVG':'saveProject',contents); return;}
   const url=URL.createObjectURL(new Blob([contents],{type}));
@@ -1831,32 +1845,6 @@ function printSheet() {
     +'<style>@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0}svg{display:block;width:210mm;height:296mm}</style>'
     +svgContent()+'</html>';
 }
-for (const [key,value] of Object.entries(TYPES)) {
-  const button=uiButton($('palette'),'',()=>add(key),'shape-button');
-  const icon=el('svg',{viewBox:'-89 -37 178 74','aria-hidden':'true'},button);
-  const g=el('g',{},icon);
-  figure(g,key);
-  for (const item of g.children) {item.setAttribute('fill','white');item.setAttribute('stroke','#16567d');item.setAttribute('stroke-width','6');}
-  button.append(value.name);
-}
-$('connect').onclick=toggleMode;
-$('new').onclick=()=>replace(empty());
-$('undo').onclick=()=>restore(undo,redo);
-$('redo').onclick=()=>restore(redo,undo);
-$('fit').onclick=()=>{setFit('active');fit();};
-$('fit-all').onclick=()=>{setFit('all');fit();};
-$('add-sheet').onclick=addSheet;
-$('toggle-pages').onclick=()=>{
-  const hidden=document.querySelector('.workspace').classList.toggle('hide-pages');
-  $('toggle-pages').setAttribute('aria-pressed',String(!hidden));
-  if (fitted) fit();
-};
-$('larger').onclick=()=>fit(scale*1.2);
-$('smaller').onclick=()=>fit(scale/1.2);
-$('save').onclick=()=>download('application/json',JSON.stringify(project,null,2),'Блок-схемы.json');
-$('svg-export').onclick=()=>download('image/svg+xml;charset=utf-8',svgContent(),'Блок-схема.svg');
-$('print').onclick=printSheet;
-$('open').onclick=()=>{if (macHost) macHost.send('openProject'); else $('file').click();};
 function openProjectText(contents) {
   try {
     replaceProject(normalizedProject(JSON.parse(contents)));
@@ -1883,6 +1871,33 @@ $('file').onchange=async()=>{
     notice=error instanceof SyntaxError?'В файле нет проекта редактора.':error.message; updateStatus();
   }
 };
+
+for (const [key,value] of Object.entries(TYPES)) {
+  const button=uiButton($('palette'),'',()=>add(key),'shape-button');
+  const icon=el('svg',{viewBox:'-89 -37 178 74','aria-hidden':'true'},button);
+  const g=el('g',{},icon);
+  figure(g,key);
+  for (const item of g.children) {item.setAttribute('fill','white');item.setAttribute('stroke','#16567d');item.setAttribute('stroke-width','6');}
+  button.append(value.name);
+}
+$('connect').onclick=toggleMode;
+$('new').onclick=()=>replace(empty());
+$('undo').onclick=()=>restore(undo,redo);
+$('redo').onclick=()=>restore(redo,undo);
+$('fit').onclick=()=>{setFit('active');fit();};
+$('fit-all').onclick=()=>{setFit('all');fit();};
+$('add-sheet').onclick=addSheet;
+$('toggle-pages').onclick=()=>{
+  const hidden=document.querySelector('.workspace').classList.toggle('hide-pages');
+  $('toggle-pages').setAttribute('aria-pressed',String(!hidden));
+  if (fitted) fit();
+};
+$('larger').onclick=()=>fit(scale*1.2);
+$('smaller').onclick=()=>fit(scale/1.2);
+$('save').onclick=()=>download('application/json',JSON.stringify(project,null,2),'Блок-схемы.json');
+$('svg-export').onclick=()=>download('image/svg+xml;charset=utf-8',svgContent(),'Блок-схема.svg');
+$('print').onclick=printSheet;
+$('open').onclick=()=>{if (macHost) macHost.send('openProject'); else $('file').click();};
 document.addEventListener('keydown',event=>{
   if (event.key==='Escape') {
     if (sheetMove) {finishSheetMove(true);return;}

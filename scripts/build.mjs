@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = file => fs.readFileSync(path.join(root, file),'utf8');
+const sourceOrder = ['platform','model','geometry','validation','state','history','routing','render','inspector','commands','workspace','autosave','session','interaction','files','bootstrap'];
+const script = "'use strict';\n" + sourceOrder.map(name => read('src/'+name+'.js')).join('\n');
+const digest = crypto.createHash('sha256').update(script).digest('base64');
+const csp = "default-src 'none'; script-src 'sha256-"+digest+"'; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; base-uri 'none'; form-action 'none'; object-src 'none'";
+const html = read('src/editor.html').replace('<head>', '<head>\n<meta http-equiv="Content-Security-Policy" content="'+csp+'">').replace('/* SCRIPT */',()=>script);
+fs.writeFileSync(path.join(root,'editor.html'),html);
+fs.mkdirSync(path.join(root,'build/web'),{recursive:true});
+fs.writeFileSync(path.join(root,'build/web/index.html'),html);
