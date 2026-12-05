@@ -250,16 +250,19 @@ function remember(previous=copy(state)) {
   redo.length = 0;
 }
 const crossingNotice='Изменение создало бы пересечение линий. Выбери другой маршрут.';
-function change(fn,{checkRoutes=false,done}={}) {
+function change(fn,{checkRoutes=false,movedBlocks,done}={}) {
   const previous=copy(state), before=checkRoutes?routeConflicts():null;
+  const beforeMove=movedBlocks?positionIssues():null;
   fn();
   useGrid();
-  if (before&&hasNewConflicts(before)) {
+  const placement=beforeMove&&repairMovedRoutes(new Set(movedBlocks),beforeMove);
+  if ((before&&hasNewConflicts(before))||placement?.issues.length) {
     state=previous; notice=crossingNotice; redraw(); return false;
   }
   remember(previous);
   done?.();
-  notice=''; saveLocal(); redraw(); return true;
+  notice=placement?.rerouted?'Маршруты перестроены с учётом новых позиций блоков.':'';
+  saveLocal(); redraw(); return true;
 }
 function restore(from,to) {
   if (!from.length) return;
@@ -333,10 +336,13 @@ function autoRoute(a,b,from,to,port,context=null) {
     let distance=0;
     for (let i=1;i<p.length;i++) distance+=Math.abs(p[i][0]-p[i-1][0])+Math.abs(p[i][1]-p[i-1][1]);
     const backwards = p.length>1 && ((port==='left'&&p[1][0]>a[0])||(port==='right'&&p[1][0]<a[0]));
-    return (cells+conflicts)*10000 + (backwards?150:0) + distance + p.length*12;
+    const loopOnRight=port==='bottom'&&b[1]<a[1]&&p.some(([x])=>x>Math.max(a[0],b[0]));
+    return (cells+conflicts)*10000 + (backwards?150:0) + (loopOnRight?30:0) + distance + p.length*12;
   };
   if (from?.id===to?.id && from) return [a,[from.x-108,a[1]],[from.x-108,b[1]],b];
-  return candidates.map(simplify).sort((p,q)=>score(p)-score(q))[0];
+  return candidates.map(raw=>{
+    const route=simplify(raw); return {route,cost:score(route)};
+  }).reduce((best,next)=>next.cost<best.cost?next:best).route;
 }
 function lead(from,port,to) {
   if (!to) return 16;
@@ -361,9 +367,26 @@ function arrivalY(e,[x,y],startY,baseline) {
   }
   return clear<=y-5?clear:startY;
 }
+function routeOrder() {
+  const edges=new Map(state.edges.map(e=>[e.id,e])), ordered=[], visited=new Set();
+  const length=e=>{
+    const from=node(e.from), host=e.join&&edges.get(e.join.id);
+    const to=node(e.to)??(host&&(node(host.to)??node(host.from)));
+    return from&&to?Math.abs(from.x-to.x)+Math.abs(from.y-to.y):W+H;
+  };
+  const ranked=[...state.edges].sort((a,b)=>Number(!a.points.length)-Number(!b.points.length)||length(a)-length(b));
+  function visit(e) {
+    if (!e||visited.has(e.id)) return;
+    visited.add(e.id);
+    if (e.join) visit(edges.get(e.join.id));
+    ordered.push(e);
+  }
+  for (const e of ranked) visit(e);
+  return ordered;
+}
 function buildPaths(baseline=null) {
   const cache=new Map();
-  for (const e of state.edges) {
+  for (const e of routeOrder()) {
     const from=node(e.from);
     if (!from) continue;
     const port=effectivePort(e);
@@ -467,6 +490,64 @@ function routeConflicts(cache=paths()) {
   return conflicts;
 }
 function hasNewConflicts(before) {return [...routeConflicts()].some(pair=>!before.has(pair));}
+function positionIssues() {
+  const cache=paths(), issues=[];
+  for (const pair of routeConflicts(cache)) {
+    issues.push({key:'line:'+pair,edges:pair.split('|')});
+  }
+  for (const e of state.edges) {
+    const points=cache.get(e.id);
+    if (!points) continue;
+    for (const n of state.nodes) {
+      const connected=n.id===e.from||n.id===e.to;
+      if (crossing(points,n,connected?-.5:0))
+        issues.push({key:'block:'+e.id+'|'+n.id,edges:[e.id],block:n.id});
+    }
+  }
+  return issues;
+}
+function repairMovedRoutes(moved,previousIssues) {
+  const prior=new Set(previousIssues.map(issue=>issue.key));
+  const affected=new Set();
+  for (const e of state.edges) {
+    if (moved.has(e.from)||moved.has(e.to)||affected.has(e.join?.id)) affected.add(e.id);
+  }
+  const newIssues=()=>positionIssues().filter(issue=>!prior.has(issue.key));
+  let issues=newIssues(), rerouted=0;
+  while (issues.length) {
+    const ids=new Set(issues.flatMap(issue=>issue.edges.filter(id=>affected.has(id)||moved.has(issue.block))));
+    const candidates=state.edges.filter(e=>ids.has(e.id)&&e.points.length);
+    let best=null, bestIssues=issues;
+    for (const e of candidates) {
+      const points=e.points;
+      e.points=[];
+      const trial=newIssues();
+      e.points=points;
+      if (trial.length<bestIssues.length) {best=e; bestIssues=trial;}
+    }
+    if (best) {
+      best.points=[]; best.segmentRoute=false;
+      rerouted++; issues=bestIssues;
+      continue;
+    }
+    if (candidates.length<2) break;
+    const original=candidates.map(e=>[e,e.points]);
+    for (const e of candidates) e.points=[];
+    let trial=newIssues();
+    if (trial.length>=issues.length) {
+      for (const [e,points] of original) e.points=points;
+      break;
+    }
+    for (const [e,points] of original) {
+      e.points=points;
+      const restored=newIssues();
+      if (restored.length<=trial.length) trial=restored;
+      else {e.points=[]; e.segmentRoute=false; rerouted++;}
+    }
+    issues=trial;
+  }
+  return {rerouted, issues};
+}
 function segmentPath(start,end,points,port,joinAxis) {
   const vertices=points.map(p=>p.slice());
   const first=vertices[0], last=vertices.at(-1);
@@ -728,7 +809,7 @@ function renderProperties() {
       picker.value=address;
       picker.addEventListener('change',()=>{
         const cell=CELLS.find(p=>gridAddress(p)===picker.value);
-        if (cell && cellFree(cell,n.id)) change(()=>{[n.x,n.y]=cell;},{checkRoutes:true});
+        if (cell && cellFree(cell,n.id)) change(()=>{[n.x,n.y]=cell;},{movedBlocks:[n.id]});
       });
     } else if (address) control('div',{className:'address'},panel,address);
     caption(panel,'Текст блока','node-value');
@@ -959,7 +1040,7 @@ function alignBlocks() {
   }
   const moves=distributeBlocks(CELLS,new Map(state.nodes.map(n=>[n.id,[n.x,n.y]])));
   const changed=!state.nodes.every(n=>eq([n.x,n.y],moves.get(n.id)));
-  if (changed&&!change(()=>applyPositions(moves),{checkRoutes:true})) return;
+  if (changed&&!change(()=>applyPositions(moves),{movedBlocks:state.nodes.map(n=>n.id)})) return;
   notice='Блоки выровнены по сетке.'; updateStatus();
 }
 function gridShift(axis,newCount,coordinate) {
@@ -992,7 +1073,7 @@ function resizeGrid(columns,rows) {
     }
     state.columns=columns;
     state.rows=rows;
-  },{checkRoutes:true});
+  },{movedBlocks:state.nodes.map(n=>n.id)});
 }
 function add(type) {
   const before=selection?.kind==='node'&&node(selection.id);
@@ -1104,7 +1185,7 @@ function updateMarquee(p) {
 function startGroupDrag(event,p,n) {
   const members=new Set(selectedBlockIds()), nodes=state.nodes.filter(b=>members.has(b.id));
   drag={group:true,members,nodes:nodes.map(b=>[b,b.x,b.y]),edges:internalEdges([...members]).map(e=>[e,copy(e)]),
-    anchor:[n.x,n.y],mouse:p,changed:false,pointer:event.pointerId};
+    anchor:[n.x,n.y],mouse:p,changed:false,pointer:event.pointerId,beforeIssues:positionIssues()};
   captureDrag(event);
 }
 function moveGroup(dx,dy) {
@@ -1123,7 +1204,7 @@ function moveGroup(dx,dy) {
   }
   if (!drag.changed) {
     if (!dx&&!dy) return;
-    remember(); drag.changed=true;
+    drag.beforeMove=copy(state); drag.changed=true;
   }
   drag.nodes.forEach(([n],i)=>{n.x=moved[i].x;n.y=moved[i].y;});
   for (const [e,original] of drag.edges) {
@@ -1215,7 +1296,7 @@ $('board').addEventListener('pointerdown',event=>{
     startGroupDrag(event,p,active); return;
   }
   choose('node',n);
-  drag={node:active,mouse:p,x:active.x,y:active.y,changed:false,pointer:event.pointerId,conflicts:routeConflicts()};
+  drag={node:active,mouse:p,x:active.x,y:active.y,changed:false,pointer:event.pointerId,beforeIssues:positionIssues()};
   captureDrag(event);
 });
 $('board').addEventListener('pointermove',event=>{
@@ -1240,15 +1321,9 @@ $('board').addEventListener('pointermove',event=>{
   drag.blocked=Boolean(drag.cell&&!cellFree(drag.cell,drag.node.id));
   const [x,y]=drag.cell??[blockX(Math.round(destination[0])),limit(Math.round(destination[1]),47,H-34)];
   if (!drag.blocked&&!eq([drag.node.x,drag.node.y],[x,y])) {
-    const previous=drag.changed?null:copy(state), old=[drag.node.x,drag.node.y];
+    if (!drag.changed) {drag.beforeMove=copy(state); drag.changed=true;}
     drag.node.x=x; drag.node.y=y;
-    if (hasNewConflicts(drag.conflicts)) {
-      [drag.node.x,drag.node.y]=old;
-      notice=crossingNotice;
-    } else {
-      if (!drag.changed) {remember(previous); drag.changed=true;}
-      notice='';
-    }
+    notice='';
   }
   drawBoard(); updateStatus();
 });
@@ -1257,13 +1332,26 @@ function stopDrag(event) {
   const blocked=drag.blocked?gridAddress(drag.cell):null;
   const bending=drag.bendAt!==null&&drag.bendAt!==undefined;
   if (bending&&!drag.changed&&event.type==='pointerup'&&!notice) applyLineDrag(defaultBendPath(drag));
-  const moved=drag.changed, marquee=drag.marquee;
+  const changed=drag.changed, marquee=drag.marquee;
+  let save=changed, routeMessage='';
+  if (changed&&drag.beforeMove) {
+    const moved=drag.group?drag.members:new Set([drag.node.id]);
+    const problem=event.type==='pointercancel'?null:repairMovedRoutes(moved,drag.beforeIssues);
+    if (!problem||problem.issues.length) {
+      state=drag.beforeMove; save=false;
+      if (problem) routeMessage='Здесь стрелки пересекаются или проходят через блок. Блоки возвращены на прежние места.';
+    } else {
+      remember(drag.beforeMove);
+      if (problem.rerouted) routeMessage='Маршруты перестроены с учётом новых позиций блоков.';
+    }
+  }
   if (bending) stopRoute();
   drag=null;
   document.body.classList.remove('dragging');
-  if (moved) saveLocal();
-  if (moved||bending||marquee) renderProperties();
-  if (blocked) notice=`Ячейка ${blocked} занята. Блок остался в последней свободной позиции.`;
+  if (save) saveLocal();
+  if (changed||bending||marquee) renderProperties();
+  if (routeMessage) notice=routeMessage;
+  else if (blocked) notice=`Ячейка ${blocked} занята. Блок остался в последней свободной позиции.`;
   drawBoard(); updateStatus();
 }
 $('board').addEventListener('pointerup',stopDrag);
