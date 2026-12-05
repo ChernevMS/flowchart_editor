@@ -36,7 +36,7 @@ for arch in $architectures; do
   if [[ "$arch" == x86_64 && -n ${FLOWCHART_INTEL_SWIFT_LIB:-} ]]; then
     for library in swiftCompatibility56 swiftCompatibilityPacks; do
       archive="$FLOWCHART_INTEL_SWIFT_LIB/lib$library.a"
-      xcrun lipo -verify_arch x86_64 "$archive"
+      xcrun lipo "$archive" -verify_arch x86_64
       extra+=(-Xlinker -force_load -Xlinker "$archive")
     done
   fi

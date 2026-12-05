@@ -22,7 +22,7 @@ validate_app() {
   [[ -d "$1" && ! -L "$1" ]]
   codesign --verify --deep --strict "$1"
   [[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$1/Contents/Info.plist") == local.flowchart.seminar ]]
-  xcrun lipo -verify_arch "$(uname -m)" "$1/Contents/MacOS/FlowchartEditor"
+  xcrun lipo "$1/Contents/MacOS/FlowchartEditor" -verify_arch "$(uname -m)"
 }
 case "$action" in
   check|install)

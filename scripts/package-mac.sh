@@ -14,7 +14,7 @@ for target in arm64 x86_64 universal; do
   app="$root/Flowchart Editor.app"
   FLOWCHART_RELEASE=1 FLOWCHART_ARCHS="$archs" bash build.sh "$app"
   codesign --verify --deep --strict "$app"
-  for arch in $archs; do xcrun lipo -verify_arch "$arch" "$app/Contents/MacOS/FlowchartEditor"; done
+  for arch in $archs; do xcrun lipo "$app/Contents/MacOS/FlowchartEditor" -verify_arch "$arch"; done
   ln -s /Applications "$root/Applications"
   dmg="$output/Flowchart-Editor-$version-macOS-$target.dmg"
   hdiutil create -quiet -ov -volname 'Flowchart Editor' -srcfolder "$root" -format UDZO "$dmg"
