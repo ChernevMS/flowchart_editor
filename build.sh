@@ -18,8 +18,11 @@ plist="$bundle/Contents/Info.plist"
 if [[ ${FLOWCHART_RELEASE:-0} != 1 || ${FLOWCHART_SMOKE_BUILD:-0} == 1 ]]; then
   /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier local.flowchart.seminar.development' "$plist"
 fi
+if [[ ${FLOWCHART_SMOKE_BUILD:-0} == 1 ]]; then
+  /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier local.flowchart.seminar.smoke' "$plist"
+fi
 cp Assets.car editor.html "$resources/"
-cp locales/*.json "$resources/" 2>/dev/null || [[ ! -f locales/en.json ]]
+cp locales/en.json locales/ru.json "$resources/"
 xcrun swift Icon.swift "$stage" "$resources"
 cp App.swift "$stage/main.swift"
 flags=(-O)
@@ -28,7 +31,10 @@ architectures="${FLOWCHART_ARCHS:-$(uname -m)}"
 binaries=()
 for arch in $architectures; do
   case "$arch" in arm64|x86_64) ;; *) exit 2;; esac
-  xcrun swiftc -swift-version 5 "${flags[@]}" -target "$arch-apple-macosx12.0" "$stage/main.swift" DraftStore.swift -o "$stage/$arch"
+  extra=()
+  if [[ "$arch" == x86_64 && -n ${FLOWCHART_INTEL_SDK:-} ]]; then extra+=(-sdk "$FLOWCHART_INTEL_SDK"); fi
+  if [[ "$arch" == x86_64 && -n ${FLOWCHART_INTEL_SWIFT_LIB:-} ]]; then extra+=(-L "$FLOWCHART_INTEL_SWIFT_LIB"); fi
+  xcrun swiftc ${extra[@]+"${extra[@]}"} -swift-version 5 "${flags[@]}" -target "$arch-apple-macosx12.0" "$stage/main.swift" DraftStore.swift -o "$stage/$arch"
   binaries+=("$stage/$arch")
 done
 xcrun lipo -create "${binaries[@]}" -output "$bundle/Contents/MacOS/FlowchartEditor"

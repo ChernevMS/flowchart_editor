@@ -1,0 +1,130 @@
+name: Verify and package
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  editor:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run check
+      - run: npm audit --audit-level=high
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:browser
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: { name: web, path: editor.html, if-no-files-found: error }
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: { node-version: 24 }
+      - run: bash scripts/smoke-mac.sh
+      - name: Configure optional signing
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          CERT: ${{ secrets.MAC_CERT_P12 }}
+          PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+          IDENTITY: ${{ secrets.MAC_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          if [[ -z "$CERT" ]]; then exit 0; fi
+          key="$RUNNER_TEMP/release.keychain-db"
+          pass=$(openssl rand -hex 24)
+          echo "::add-mask::$pass"
+          security create-keychain -p "$pass" "$key"
+          security set-keychain-settings -lut 7200 "$key"
+          security unlock-keychain -p "$pass" "$key"
+          printf %s "$CERT" | base64 -D > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$key" -P "$PASSWORD" -T /usr/bin/codesign
+          security list-keychains -d user -s "$key" login.keychain-db
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pass" "$key"
+          echo "MAC_SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+          if [[ -n "$APPLE_ID" ]]; then
+            xcrun notarytool store-credentials flowchart --apple-id "$APPLE_ID" --team-id "$TEAM" --password "$APP_PASSWORD"
+            echo "NOTARY_PROFILE=flowchart" >> "$GITHUB_ENV"
+          fi
+      - run: bash scripts/package-mac.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: { name: macOS, path: build/artifacts, if-no-files-found: error }
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix: { os: [windows-2022, ubuntu-24.04] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: { node-version: 24, cache: npm }
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev libfuse2t64 rpm patchelf xvfb
+      - run: rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt
+      - run: rustup override set 1.100.1
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: cargo-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: npm ci
+      - run: npm run build
+      - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
+      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked -- -D warnings
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
+      - run: cargo build --manifest-path src-tauri/Cargo.toml --locked --features desktop-smoke
+      - if: runner.os == 'Windows'
+        run: node scripts/desktop-smoke.mjs
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a node scripts/desktop-smoke.mjs
+      - name: Configure optional Authenticode signing
+        if: runner.os == 'Windows' && startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          PFX: ${{ secrets.WINDOWS_CERT_PFX }}
+          PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          if (!$env:PFX) { exit 0 }
+          $p = Join-Path $env:RUNNER_TEMP 'sign.pfx'
+          [IO.File]::WriteAllBytes($p,[Convert]::FromBase64String($env:PFX))
+          $pw = ConvertTo-SecureString $env:PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $p -CertStoreLocation Cert:\CurrentUser\My -Password $pw
+          @{bundle=@{windows=@{certificateThumbprint=$cert.Thumbprint;digestAlgorithm='sha256';timestampUrl='http://timestamp.digicert.com'}}} | ConvertTo-Json -Depth 5 | Set-Content build/win-sign.json
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $argsList = @('tauri','build','--bundles','nsis,msi')
+          if (Test-Path build/win-sign.json) { $argsList += @('--config','build/win-sign.json') }
+          npx @argsList -- --locked
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - if: runner.os == 'Linux'
+        run: npx tauri build --bundles deb,rpm,appimage -- --locked
+        env: { APPIMAGE_EXTRACT_AND_RUN: "1" }
+      - run: node scripts/collect-bundles.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: { name: "${{ runner.os }}", path: build/artifacts, if-no-files-found: error }
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [editor, mac, desktop]
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with: { path: release, merge-multiple: true }
+      - run: node scripts/check-release.mjs release
+      - run: gh release create "$GITHUB_REF_NAME" release/* --verify-tag --generate-notes
+        env: { GH_TOKEN: "${{ github.token }}" }

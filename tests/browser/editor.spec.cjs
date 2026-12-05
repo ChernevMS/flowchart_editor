@@ -33,19 +33,26 @@ test('edit two sheets, connect, undo, redo, export and reopen', async ({ page })
   expect((await svg).suggestedFilename()).toMatch(/\.svg$/);
   await expect(page.locator('.thumbnail')).toHaveCount(2);
 });
-test('invalid import preserves project and history', async ({page}) => {
-  const before = await page.evaluate(() => JSON.stringify([project,undo]));
+test('invalid import preserves project and history', async ({ page }) => {
+  const before = await page.evaluate(() => JSON.stringify([project, undo]));
   await page.locator('#file').setInputFiles({
-    name:'invalid.json', mimeType:'application/json', buffer:Buffer.from('{"version":2,"sheets":[]}')
+    name: 'invalid.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"version":2,"sheets":[]}')
   });
   await expect(page.locator('#status')).toContainText('лист');
-  expect(await page.evaluate(() => JSON.stringify([project,undo]))).toBe(before);
+  expect(await page.evaluate(() => JSON.stringify([project, undo]))).toBe(before);
 });
-test('orthogonal loop, join and theme', async ({page}) => {
-  expect(await page.evaluate(() => [...paths().values()].every(points =>
-    points.every(([x,y],i) => !i || x===points[i-1][0] || y===points[i-1][1])))).toBe(true);
-  await page.emulateMedia({colorScheme:'dark'});
-  await expect(page.locator('#board')).toHaveCSS('background-color','rgb(255, 255, 255)');
-  await page.emulateMedia({colorScheme:'light'});
-  await expect(page.locator('#board')).toHaveCSS('background-color','rgb(255, 255, 255)');
+test('orthogonal loop, join and theme', async ({ page }) => {
+  expect(
+    await page.evaluate(() =>
+      [...paths().values()].every((points) =>
+        points.every(([x, y], i) => !i || x === points[i - 1][0] || y === points[i - 1][1])
+      )
+    )
+  ).toBe(true);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('#board')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('#board')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
 });

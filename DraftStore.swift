@@ -4,6 +4,7 @@ final class DraftStore {
     let url: URL
     private var expected: String?
     private var readable = false
+    private var damagedIdentity: [AnyHashable]?
 
     init(url: URL) { self.url = url }
 
@@ -11,7 +12,14 @@ final class DraftStore {
         do {
             let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
             guard size <= maxProjectSize else { throw EditorError.projectTooLarge }
-            return try String(contentsOf: file, encoding: .utf8)
+            let handle = try FileHandle(forReadingFrom: file)
+            defer { try? handle.close() }
+            let bytes = try handle.read(upToCount: maxProjectSize + 1) ?? Data()
+            guard bytes.count <= maxProjectSize else { throw EditorError.projectTooLarge }
+            guard let text = String(data: bytes, encoding: .utf8) else {
+                throw CocoaError(.fileReadInapplicableStringEncoding)
+            }
+            return text
         } catch let error as NSError where error.domain == NSCocoaErrorDomain &&
                     error.code == NSFileReadNoSuchFileError { return nil }
     }
@@ -20,15 +28,30 @@ final class DraftStore {
         url.deletingLastPathComponent().appendingPathComponent(name)
     }
 
+    private func identity() throws -> [AnyHashable] {
+        let attrs = try FileManager.default.attributesOfItem(atPath: url.path)
+        return [.systemNumber, .systemFileNumber, .size, .modificationDate].compactMap {
+            attrs[$0] as? AnyHashable
+        }
+    }
+
     func snapshot() -> [String: Any] {
+        var result: [String: Any] = [:]
         do {
             expected = try read(url)
-            let result: [String: Any] = ["primary": expected as Any? ?? NSNull(),
-                "previous": try read(sibling("autosave.previous.json")) as Any? ?? NSNull(),
-                "older": try read(sibling("autosave.older.json")) as Any? ?? NSNull()]
+            result["primary"] = expected as Any? ?? NSNull()
             readable = true
-            return result
-        } catch { return ["error": error.localizedDescription] }
+        } catch {
+            // Keep the original bytes on disk, including oversized or non-UTF-8 drafts.
+            do { damagedIdentity = try identity(); result["invalidPrimary"] = true }
+            catch { return ["error": error.localizedDescription] }
+            result["primary"] = NSNull()
+        }
+        for name in ["previous","older"] {
+            do { result[name] = try read(sibling("autosave." + name + ".json")) as Any? ?? NSNull() }
+            catch { result[name] = NSNull(); result["backupError"] = error.localizedDescription }
+        }
+        return result
     }
 
     func save(_ data: String, damaged: Bool) throws {
@@ -40,7 +63,12 @@ final class DraftStore {
         defer { close(lock) }
         guard flock(lock, LOCK_EX | LOCK_NB) == 0 else { throw EditorError.draftConflict }
         defer { flock(lock, LOCK_UN) }
-        guard readable, try read(url) == expected else { throw EditorError.draftConflict }
+        if let previousIdentity = damagedIdentity {
+            guard damaged, try identity() == previousIdentity else { throw EditorError.draftConflict }
+            try manager.copyItem(at: url, to: sibling("autosave.damaged-\(UUID().uuidString).json"))
+        } else {
+            guard readable, try read(url) == expected else { throw EditorError.draftConflict }
+        }
         if data == expected { return }
         if let old = expected {
             if damaged {
@@ -54,6 +82,29 @@ final class DraftStore {
             }
         }
         try Data(data.utf8).write(to: url, options: .atomic)
+        damagedIdentity = nil
+        readable = true
         expected = data
+    }
+}
+
+let maxProjectSize = 8 * 1024 * 1024
+
+enum EditorError: LocalizedError {
+    case projectTooLarge, printPreparation, invalidMessage, draftConflict
+    #if SMOKE_TEST
+    case testFailed
+    #endif
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidMessage: return tr("invalidMessage")
+        case .draftConflict: return tr("conflict")
+        case .projectTooLarge: return tr("eightMB")
+        case .printPreparation: return tr("pdfError")
+        #if SMOKE_TEST
+        case .testFailed: return "Native editor smoke test failed."
+        #endif
+        }
     }
 }

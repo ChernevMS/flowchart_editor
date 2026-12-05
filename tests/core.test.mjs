@@ -3,24 +3,29 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import fs from 'node:fs';
 
-const ctx=vm.createContext({document:{getElementById:()=>null}, Blob});
-const run=s=>vm.runInContext(s,ctx);
-ctx.native=null;
-ctx.navigator={language:'en-US'};
-ctx.translations=Object.fromEntries(['ru','en'].map(lang=>[lang,JSON.parse(fs.readFileSync(new URL('../locales/'+lang+'.json',import.meta.url)))]));
-for(const name of ['localization','model','geometry','validation','pathfinding','routing'])
-  run(fs.readFileSync(new URL('../src/'+name+'.js',import.meta.url),'utf8'));
-test('old single-sheet projects migrate and broken references are rejected',()=>{
-  assert.equal(run("normalizedProject(example('main')).version"),2);
-  assert.throws(()=>run("normalized({...empty(),edges:[{id:'z',from:'absent'}]})"));
-  assert.throws(()=>run("normalized({...empty(),rows:-1})"));
+const ctx = vm.createContext({ document: { getElementById: () => null }, Blob });
+const run = (s) => vm.runInContext(s, ctx);
+ctx.native = null;
+ctx.navigator = { language: 'en-US' };
+ctx.translations = Object.fromEntries(
+  ['ru', 'en'].map((lang) => [
+    lang,
+    JSON.parse(fs.readFileSync(new URL('../locales/' + lang + '.json', import.meta.url)))
+  ])
+);
+for (const name of ['localization', 'model', 'geometry', 'validation', 'pathfinding', 'routing'])
+  run(fs.readFileSync(new URL('../src/' + name + '.js', import.meta.url), 'utf8'));
+test('old single-sheet projects migrate and broken references are rejected', () => {
+  assert.equal(run("normalizedProject(example('main')).version"), 2);
+  assert.throws(() => run("normalized({...empty(),edges:[{id:'z',from:'absent'}]})"));
+  assert.throws(() => run('normalized({...empty(),rows:-1})'));
 });
-test('geometric overlap and a point junction are distinguished',()=>{
-  assert.equal(run('segmentContact([0,0],[0,5],[0,3],[0,8]).length'),2);
-  assert.equal(run('segmentContact([0,0],[0,5],[-3,2],[3,2]).length'),1);
+test('geometric overlap and a point junction are distinguished', () => {
+  assert.equal(run('segmentContact([0,0],[0,5],[0,3],[0,8]).length'), 2);
+  assert.equal(run('segmentContact([0,0],[0,5],[-3,2],[3,2]).length'), 1);
 });
-test('staggered barriers require turns beyond the old candidate family',()=>{
-  const result=run(`(()=>{
+test('staggered barriers require turns beyond the old candidate family', () => {
+  const result = run(`(()=>{
     const boxes=[{left:180,right:240,top:-1,bottom:700},{left:360,right:440,top:250,bottom:1076},
       {left:520,right:580,top:-1,bottom:700}];
     const route=()=>obstacleRoute([80,510],[670,510],boxes,[],()=>false);
@@ -30,15 +35,18 @@ test('staggered barriers require turns beyond the old candidate family',()=>{
        !boxes.some(r=>Math.max(a[0],b[0])>r.left&&Math.min(a[0],b[0])<r.right&&
        Math.max(a[1],b[1])>r.top&&Math.min(a[1],b[1])<r.bottom);})};
   })()`);
-  assert.ok(result.points>=6);assert.ok(result.stable&&result.clear);
+  assert.ok(result.points >= 6);
+  assert.ok(result.stable && result.clear);
 });
-test('bounded dense routing keeps the source project intact',()=>{
-  const result=run(`(()=>{
+test('bounded dense routing keeps the source project intact', () => {
+  const result = run(
+    `(()=>{
     const model=example('main');
     for (let i=0;i<450;i++) model.edges.push({...model.edges[i%8],id:'extra'+i});
     const before=JSON.stringify(model);
     state=model;useGrid();const cache=paths();routeConflicts(cache);
     return cache.incomplete && JSON.stringify(state)===before;
-  })()`.replace('state=model','globalThis.state=model'));
+  })()`.replace('state=model', 'globalThis.state=model')
+  );
   assert.ok(result);
 });

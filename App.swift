@@ -5,7 +5,6 @@ import WebKit
 
 let appName = "Flowchart Editor"
 let bridgeName = "flowchart"
-let maxProjectSize = 8 * 1024 * 1024
 
 private let dictionaries: [String: [String: Any]] = {
     var result: [String: [String: Any]] = [:]
@@ -144,6 +143,7 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered, defer: false
         )
+        window.isReleasedWhenClosed = false
         window.title = appName
         window.titlebarAppearsTransparent = true
         window.backgroundColor = NSColor(name: nil) { appearance in
@@ -198,9 +198,8 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     }
 
     private func readProject(_ url: URL) throws -> String {
-        let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-        guard size <= maxProjectSize else { throw EditorError.projectTooLarge }
-        return try String(contentsOf: url, encoding: .utf8)
+        guard let contents = try drafts.read(url) else { throw CocoaError(.fileReadNoSuchFile) }
+        return contents
     }
 
     private func receive(_ message: WKScriptMessage) throws {
@@ -240,7 +239,9 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
                 let alert = NSAlert(error: error)
                 alert.addButton(withTitle: tr("cancel"))
                 alert.addButton(withTitle: tr("quitUnsaved"))
-                sender.reply(toApplicationShouldTerminate: alert.runModal() == .alertSecondButtonReturn)
+                let quit = alert.runModal() == .alertSecondButtonReturn
+                if !quit { self.window.makeKeyAndOrderFront(nil) }
+                sender.reply(toApplicationShouldTerminate: quit)
             }
         }
         return .terminateLater
@@ -413,7 +414,11 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     private func runSmokeTest(in directory: URL) {
         let script = """
         const initial = state.nodes[0].text;
-        selectForTest: {
+        setLanguage('en');
+        if ($('fit-all').textContent !== 'Fit all') throw Error('English toolbar');
+        setLanguage('ru');
+        if ($('fit-all').textContent !== 'Все листы') throw Error('Russian toolbar');
+        {
           const project = JSON.parse(JSON.stringify(state));
           project.nodes[0].text = 'Проверка macOS';
           openProjectText(JSON.stringify(project));
@@ -426,6 +431,7 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             do {
                 guard let value = try result.get() as? [String: Any],
                       value["initial"] as? String == "До запуска",
+                      NSApp.mainMenu?.items.contains(where: { $0.submenu?.title == tr("language") }) == true,
                       value["count"] as? Int == 9, let svg = value["svg"] as? String else {
                     throw EditorError.testFailed
                 }
@@ -455,25 +461,6 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         }
     }
     #endif
-}
-
-enum EditorError: LocalizedError {
-    case projectTooLarge, printPreparation, invalidMessage, draftConflict
-    #if SMOKE_TEST
-    case testFailed
-    #endif
-
-    var errorDescription: String? {
-        switch self {
-        case .invalidMessage: return tr("invalidMessage")
-        case .draftConflict: return tr("conflict")
-        case .projectTooLarge: return tr("eightMB")
-        case .printPreparation: return tr("pdfError")
-        #if SMOKE_TEST
-        case .testFailed: return "Native editor smoke test failed."
-        #endif
-        }
-    }
 }
 
 let projectURL: URL

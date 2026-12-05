@@ -3,6 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 d="$(mktemp -d)"
 trap 'rm -rf "$d"' EXIT
+xcrun swiftc DraftStore.swift tests/DraftStoreTests.swift -o "$d/store-tests"
+"$d/store-tests"
 FLOWCHART_SMOKE_BUILD=1 bash build.sh "$d/Smoke.app"
 node - "$d/autosave.json" <<'JS'
 const fs=require('node:fs');
