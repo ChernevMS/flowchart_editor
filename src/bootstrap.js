@@ -4,7 +4,9 @@ for (const [key,value] of Object.entries(TYPES)) {
   const g=el('g',{},icon);
   figure(g,key);
   for (const item of g.children) {item.setAttribute('fill','white');item.setAttribute('stroke','#16567d');item.setAttribute('stroke-width','6');}
-  button.append(value.name);
+  const label=document.createElement('span');
+  label.dataset.i18n={terminal:'terminator',action:'process',condition:'decision',io:'io',call:'predefined',connector:'connector'}[key];
+  button.append(label);
 }
 $('connect').onclick=toggleMode;
 $('new').onclick=()=>replace(empty());
@@ -20,8 +22,8 @@ $('toggle-pages').onclick=()=>{
 };
 $('larger').onclick=()=>zoomAt(scale*1.2);
 $('smaller').onclick=()=>zoomAt(scale/1.2);
-$('save').onclick=()=>download('application/json',JSON.stringify(project,null,2),'Блок-схемы.json');
-$('svg-export').onclick=()=>download('image/svg+xml;charset=utf-8',svgContent(),'Блок-схема.svg');
+$('save').onclick=()=>download('application/json',JSON.stringify(project,null,2),t('jsonName'));
+$('svg-export').onclick=()=>download('image/svg+xml;charset=utf-8',svgContent(),t('svgName'));
 $('print').onclick=printSheet;
 $('open').onclick=()=>{if (platform.desktop) platform.reportAction('openProject'); else $('file').click();};
 document.addEventListener('keydown',event=>{
@@ -70,4 +72,6 @@ viewport.addEventListener('wheel',event=>{
   } else panWorkspace(-x*event.deltaX,-y*event.deltaY);
 },{passive:false});
 new ResizeObserver(()=>{if(fitted) fit();}).observe(viewport);
-fit(); redraw();
+$('language').addEventListener('change',event=>setLanguage(event.target.value));
+window.addEventListener('languagechange',()=>{if(languageChoice==='system')setLanguage('system');});
+translateControls(); fit(); redraw();

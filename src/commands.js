@@ -26,16 +26,16 @@ function updateStatus() {
   for (const key of ['print','svg-export']) $(key).disabled=!state.nodes.length||conflicts.size>0||crossed;
   const crowded=state.nodes.some((a,i)=>state.nodes.slice(i+1).some(b=>
     Math.abs(a.x-b.x)<(blockWidth(a)+blockWidth(b))/2&&Math.abs(a.y-b.y)<blockHeight()));
-  const message=storageNotice ? [notice,storageNotice].filter(Boolean).join(' ') : notice || (route?'Щёлкни по листу для поворота, по блоку или линии — для завершения.':
-    mode==='link'?'Выбери точку выхода или щёлкни по блоку, чтобы начать снизу.':
-    mode==='bend'?'Щёлкни по участку стрелки или потяни его, чтобы добавить изгиб.':
-    drag?.blocked?`Ячейка ${gridAddress(drag.cell)} занята.`:
-    drag?.cell?`Ячейка ${gridAddress(drag.cell)}`:
-    crowded?'Блоки перекрываются. Раздвинь их, чтобы сохранить читаемость.':
-    conflicts.size?'Линии пересекаются. Разведи их, чтобы сохранить SVG или PDF.':
-    crossed?'Линия проходит через блок. Выбери линию и нажми «Переложить линию».':
-    current?(needsTip(current)?'Есть ход влево или вверх. Наконечник добавлен.':'Все участки идут вниз или вправо. Наконечник не нужен.'):
-    `Блоков: ${state.nodes.length} · Линий: ${state.edges.length} · A4`);
+  const message=storageNotice ? [notice,storageNotice].filter(Boolean).join(' ') : notice || (route?t('pathHint'):
+    mode==='link'?t('exitHint'):
+    mode==='bend'?t('segmentHint'):
+    drag?.blocked?t('busyCell',{cell:gridAddress(drag.cell)}):
+    drag?.cell?t('cellAt',{cell:gridAddress(drag.cell)}):
+    crowded?t('overlap'):
+    conflicts.size?t('crossings'):
+    crossed?t('blockCrossing'):
+    current?(needsTip(current)?t('arrowTip'):t('noTip')):
+    t('blockCount',{n:state.nodes.length})+' · '+t('lineCount',{n:state.edges.length})+' · A4');
   $('status').textContent=message;
   $('status').classList.toggle('warn',!notice&&mode==='select'&&(drag?.blocked||crowded||crossed||conflicts.size>0));
 }
@@ -65,7 +65,7 @@ function copyBlocks() {
   if (!ids.length) return false;
   clipboard={nodes:ids.map(key=>copy(node(key))),edges:copy(internalEdges(ids)),
     pitchX:grid.pitchX,pitchY:grid.pitchY};
-  notice='Скопировано блоков: '+ids.length; redraw();
+  notice=t('copied',{count:ids.length}); redraw();
   return true;
 }
 function placementFree(moved,ignored=new Set()) {
@@ -81,7 +81,7 @@ function remapWaypoints(e,transform) {
 function pasteBlocks() {
   if (mode!=='select'||!clipboard) return false;
   const {nodes,edges,pitchX,pitchY}=clipboard;
-  if (nodes.length+state.nodes.length>250 || edges.length+state.edges.length>500) {showMacNotice('Достигнут предел объектов на листе.');return true;}
+  if (nodes.length+state.nodes.length>250 || edges.length+state.edges.length>500) {showMacNotice(t('objectLimit'));return true;}
   const anchor=nodes[0], kx=state.snap?grid.pitchX/pitchX:1, ky=state.snap?grid.pitchY/pitchY:1;
   const translate=([x,y],p)=>[p[0]+(x-anchor.x)*kx,p[1]+(y-anchor.y)*ky];
   const wanted=[anchor.x+(state.snap?grid.pitchX:28),anchor.y+(state.snap?grid.pitchY:28)];
@@ -103,7 +103,7 @@ function pasteBlocks() {
     change(()=>{state.nodes.push(...placed); state.edges.push(...copied); selectBlocks(placed.map(n=>n.id));});
     return true;
   }
-  notice='Для вставки группы нужно больше свободного места на листе.'; updateStatus();
+  notice=t('pasteSpace'); updateStatus();
   return true;
 }
 function selectionCommand(action) {
@@ -148,13 +148,13 @@ function applyPositions(moves) {
 }
 function alignBlocks() {
   if (state.nodes.length>CELLS.length) {
-    notice=`В сетке ${CELLS.length} ячеек. Чтобы выровнять схему, оставь не больше ${CELLS.length} блоков.`;
+    notice=t('alignLimit',{cells:CELLS.length});
     updateStatus(); return;
   }
   const moves=distributeBlocks(CELLS,new Map(state.nodes.map(n=>[n.id,[n.x,n.y]])));
   const changed=!state.nodes.every(n=>eq([n.x,n.y],moves.get(n.id)));
   if (changed&&!change(()=>applyPositions(moves),{movedBlocks:state.nodes.map(n=>n.id)})) return;
-  notice='Блоки выровнены по сетке.'; updateStatus();
+  notice=t('aligned'); updateStatus();
 }
 function gridShift(axis,newCount,coordinate) {
   if (axis.length<=newCount||!state.nodes.length) return 0;
@@ -167,7 +167,7 @@ function resizeGrid(columns,rows) {
       !Number.isInteger(rows)||rows<1||rows>MAX_ROWS) return;
   if (columns===state.columns&&rows===state.rows) return;
   if (columns*rows<state.nodes.length) {
-    notice=`В сетке ${columns*rows} ячеек, а на листе ${state.nodes.length} блоков. Увеличь число строк или столбцов.`;
+    notice=t('gridCapacity',{cells:columns*rows,nodes:state.nodes.length});
     updateStatus(); return;
   }
   const next=makeGrid({columns,rows});
@@ -189,13 +189,13 @@ function resizeGrid(columns,rows) {
   },{movedBlocks:state.nodes.map(n=>n.id)});
 }
 function add(type) {
-  if (state.nodes.length >= 250) {showMacNotice('Достигнут предел объектов на листе.');return;}
+  if (state.nodes.length >= 250) {showMacNotice(t('objectLimit'));return;}
   const before=selection?.kind==='node'&&node(selection.id);
   const preferred=before?[before.x,before.y+grid.pitchY]:CELLS[0];
   const positions=state.snap?[nearestCell(preferred),...CELLS]:[preferred,...CELLS];
   const free=positions.find(p=>p[1]<=H-34&&cellFree(p));
   if (!free&&state.snap) {
-    notice='Нет свободной ячейки. Освободи место или отключи строгую привязку.';
+    notice=t('noCell');
     updateStatus(); return;
   }
   const [x,y]=free||preferred;
@@ -244,12 +244,12 @@ function hit(event,p) {
 }
 function finish(target) {
   const old=route.existing;
-  if (!old && state.edges.length>=500) {showMacNotice('Достигнут предел объектов на листе.');return;}
+  if (!old && state.edges.length>=500) {showMacNotice(t('objectLimit'));return;}
   const joined=target.join;
   const n=node(route.from);
   if (!target.node&&!joined) return;
   const label=old?.label??(n.type==='condition'?
-    (state.edges.some(e=>e.from===n.id&&e.label==='Да')?'Нет':'Да'):'');
+    (state.edges.some(e=>e.from===n.id&&e.label===t('yes'))?t('no'):t('yes')):'');
   const join=joined?{id:joined.id,segment:joined.segment,t:joined.t,anchor:joined.point}:null;
   const data={id:old?.id||id(),from:route.from,port:route.port,to:target.node?.id??null,points:route.points.slice(),label,join,segmentRoute:false};
   change(()=>{

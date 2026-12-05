@@ -36,27 +36,27 @@ function relocateFocus(previous) {
 function renderProperties() {
   const panel=$('properties');
   panel.replaceChildren();
-  $('inspector-title').textContent=route?'Прокладка линии':'Лист';
+  $('inspector-title').textContent=route?t('routing'):t('sheet');
   if (route) {
-    hint(panel,'Щёлкни по блоку или существующей линии, чтобы закончить. Для изгиба щёлкни по свободному месту на листе.');
-    if (route.points.length) uiButton(panel,'Убрать последний поворот',()=>{
+    hint(panel,t('finishHint'));
+    if (route.points.length) uiButton(panel,t('removeTurn'),()=>{
       route.points.pop(); drawOverlay(); renderProperties(); updateStatus();
     },'btn full');
-    uiButton(panel,'Отменить прокладку',()=>{stopRoute();redraw();},'btn full');
+    uiButton(panel,t('cancelRoute'),()=>{stopRoute();redraw();},'btn full');
     return;
   }
   if (mode==='bend') {
-    $('inspector-title').textContent='Добавление изгиба';
-    hint(panel,'Щёлкни по участку стрелки или потяни его в нужную сторону.');
-    uiButton(panel,'Отменить добавление',()=>{stopRoute();notice='';redraw();},'btn full');
+    $('inspector-title').textContent=t('addingBend');
+    hint(panel,t('bendHint'));
+    uiButton(panel,t('cancelBend'),()=>{stopRoute();notice='';redraw();},'btn full');
     return;
   }
   if (selection?.kind==='group') {
-    $('inspector-title').textContent='Выделено блоков: '+selection.ids.length;
-    hint(panel,'Перетащи любой из выделенных блоков, чтобы переместить всю группу.');
-    uiButton(panel,'Копировать блоки',copyBlocks,'btn full');
-    if (clipboard) uiButton(panel,'Вставить блоки',pasteBlocks,'btn full');
-    uiButton(panel,'Удалить блоки',remove,'btn full delete');
+    $('inspector-title').textContent=t('selectedCount',{count:selection.ids.length});
+    hint(panel,t('groupMove'));
+    uiButton(panel,t('copyBlocks'),copyBlocks,'btn full');
+    if (clipboard) uiButton(panel,t('pasteBlocks'),pasteBlocks,'btn full');
+    uiButton(panel,t('removeBlocks'),remove,'btn full delete');
     return;
   }
   const n=selection?.kind==='node'&&node(selection.id);
@@ -65,9 +65,9 @@ function renderProperties() {
     $('inspector-title').textContent=TYPES[n.type].name;
     const address=gridAddress([n.x,n.y]);
     if (state.snap) {
-      caption(panel,'Ячейка на листе','node-cell');
+      caption(panel,t('cell'),'node-cell');
       const picker=control('select',{id:'node-cell'},panel);
-      if (!address) control('option',{value:'',disabled:true},picker,'Вне сетки');
+      if (!address) control('option',{value:'',disabled:true},picker,t('offGrid'));
       for (const y of ROWS) for (const x of COLS) {
         const name=gridAddress([x,y]);
         control('option',{value:name,disabled:name!==address&&!cellFree([x,y],n.id)},picker,name);
@@ -78,55 +78,55 @@ function renderProperties() {
         if (cell && cellFree(cell,n.id)) change(()=>{[n.x,n.y]=cell;},{movedBlocks:[n.id]});
       });
     } else if (address) control('div',{className:'address'},panel,address);
-    caption(panel,'Текст блока','node-value');
+    caption(panel,t('blockText'),'node-value');
     const input=control('textarea',{id:'node-value',maxLength:160,spellcheck:false},panel);
     updateText(input,n,'text');
     const rows=labelLines(n);
-    hint(panel,rows.at(-1).endsWith('…')?'Сократи текст, чтобы он полностью поместился в блоке.':'Для второй строки нажми Enter.');
-    caption(panel,'Форма','node-type');
+    hint(panel,rows.at(-1).endsWith('…')?t('textLong'):t('newLine'));
+    caption(panel,t('shape'),'node-type');
     const type=control('select',{id:'node-type'},panel);
     for (const [key,item] of Object.entries(TYPES)) control('option',{value:key},type,item.name);
     type.value=n.type;
     type.addEventListener('change',()=>change(()=>{n.type=type.value;},{checkRoutes:true}));
-    uiButton(panel,'Соединить с…',()=>begin(n.id,'bottom'),'btn full');
-    uiButton(panel,'Копировать блок',copyBlocks,'btn full');
-    if (clipboard) uiButton(panel,'Вставить блоки',pasteBlocks,'btn full');
-    uiButton(panel,'Удалить блок',remove,'btn full delete');
+    uiButton(panel,t('connectTo'),()=>begin(n.id,'bottom'),'btn full');
+    uiButton(panel,t('copyBlock'),copyBlocks,'btn full');
+    if (clipboard) uiButton(panel,t('pasteBlocks'),pasteBlocks,'btn full');
+    uiButton(panel,t('removeBlock'),remove,'btn full delete');
     return;
   }
   if (e) {
-    $('inspector-title').textContent='Соединение';
-    caption(panel,'Подпись','edge-value');
-    const input=control('input',{id:'edge-value',type:'text',maxLength:24,placeholder:'Например, Да'},panel);
+    $('inspector-title').textContent=t('edge');
+    caption(panel,t('label'),'edge-value');
+    const input=control('input',{id:'edge-value',type:'text',maxLength:24,placeholder:t('labelExample')},panel);
     updateText(input,e,'label');
     if (state.side&&node(e.from)?.type==='condition') {
-      caption(panel,'Выход из ромба','edge-port');
+      caption(panel,t('decisionPort'),'edge-port');
       const port=control('select',{id:'edge-port'},panel);
-      for (const [k,label] of [['bottom','Снизу'],['left','Слева'],['right','Справа']]) control('option',{value:k},port,label);
+      for (const [k,label] of [['bottom',t('bottom')],['left',t('left')],['right',t('right')]]) control('option',{value:k},port,label);
       port.value=e.port;
       port.addEventListener('change',()=>change(()=>{e.port=port.value;},{checkRoutes:true}));
     }
     const labelChoices=control('div',{className:'arrow-options'},panel);
-    for (const label of ['Да','Нет','Без подписи']) uiButton(labelChoices,label,()=>{
-      change(()=>{e.label=label==='Без подписи'?'':label;});
+    for (const label of [t('yes'),t('no'),t('noLabel')]) uiButton(labelChoices,label,()=>{
+      change(()=>{e.label=label===t('noLabel')?'':label;});
     });
-    hint(panel,'Перетаскивай квадратные маркеры, чтобы двигать участки линии.');
-    uiButton(panel,'Добавить изгиб',()=>{mode='bend';notice='';redraw();},'btn full');
-    uiButton(panel,'Переложить линию',()=>begin(e.from,e.port,e),'btn full');
-    if (e.points.length) uiButton(panel,'Автоматический маршрут',()=>change(()=>{
+    hint(panel,t('dragHandles'));
+    uiButton(panel,t('addBend'),()=>{mode='bend';notice='';redraw();},'btn full');
+    uiButton(panel,t('reroute'),()=>begin(e.from,e.port,e),'btn full');
+    if (e.points.length) uiButton(panel,t('automatic'),()=>change(()=>{
       e.points=[]; e.segmentRoute=false;
     },{checkRoutes:true}),'btn full');
-    uiButton(panel,'Удалить линию',remove,'btn full delete');
-    hint(panel,'Наконечник появляется, если хотя бы один участок идёт влево или вверх.');
+    uiButton(panel,t('deleteLine'),remove,'btn full delete');
+    hint(panel,t('tipHint'));
     return;
   }
   if (mode==='link') {
-    $('inspector-title').textContent='Начало линии';
-    hint(panel,'Выбери выход блока. Круглые точки показывают, откуда можно начать линию.');
+    $('inspector-title').textContent=t('startLine');
+    hint(panel,t('portHint'));
     return;
   }
-  if (clipboard) uiButton(panel,'Вставить блоки',pasteBlocks,'btn full');
-  caption(panel,'Название листа','sheet-name');
+  if (clipboard) uiButton(panel,t('pasteBlocks'),pasteBlocks,'btn full');
+  caption(panel,t('sheetName'),'sheet-name');
   const name=control('input',{id:'sheet-name',type:'text',value:activeSheet().name,maxLength:48},panel);
   name.addEventListener('change',()=>{
     renameSheet(name.value);
@@ -135,9 +135,9 @@ function renderProperties() {
   if (project.sheets.length>1) {
     const index=project.sheets.findIndex(sheet=>sheet.id===project.active);
     const order=control('div',{className:'sheet-order'},panel);
-    uiButton(order,'← Раньше',()=>reorderSheet(project.active,-1)).disabled=index===0;
-    uiButton(order,'Позже →',()=>reorderSheet(project.active,1)).disabled=index===project.sheets.length-1;
-    uiButton(panel,'Удалить лист',removeSheet,'btn full delete');
+    uiButton(order,t('earlier'),()=>reorderSheet(project.active,-1)).disabled=index===0;
+    uiButton(order,t('later'),()=>reorderSheet(project.active,1)).disabled=index===project.sheets.length-1;
+    uiButton(panel,t('deleteSheet'),removeSheet,'btn full delete');
   }
   const form=control('form',{className:'grid-controls'},panel);
   function dimension(label,id,value,max) {
@@ -145,18 +145,18 @@ function renderProperties() {
     caption(field,label,id);
     return control('input',{id,type:'number',min:1,max,step:1,value,required:true},field);
   }
-  const columns=dimension('Столбцы','grid-columns',state.columns,MAX_COLS);
-  const rows=dimension('Строки','grid-rows',state.rows,MAX_ROWS);
-  control('button',{className:'btn',type:'submit'},form,'Применить размер');
+  const columns=dimension(t('columns'),'grid-columns',state.columns,MAX_COLS);
+  const rows=dimension(t('rows'),'grid-rows',state.rows,MAX_ROWS);
+  control('button',{className:'btn',type:'submit'},form,t('applySize'));
   form.addEventListener('submit',event=>{
     event.preventDefault();
     resizeGrid(columns.valueAsNumber,rows.valueAsNumber);
   });
-  option(panel,'Буквы и номера на листе',state.grid,checked=>{state.grid=checked;});
-  option(panel,'Строгая привязка к сетке',state.snap,checked=>{state.snap=checked;});
-  const align=uiButton(panel,'Выровнять все блоки',alignBlocks,'btn full');
+  option(panel,t('addressGrid'),state.grid,checked=>{state.grid=checked;});
+  option(panel,t('snap'),state.snap,checked=>{state.snap=checked;});
+  const align=uiButton(panel,t('align'),alignBlocks,'btn full');
   align.disabled=!state.nodes.length;
-  hint(panel,'В режиме строгой привязки центр блока встаёт в ячейку. В каждой ячейке помещается один блок.');
-  option(panel,'Боковые выходы из ромба',state.side,checked=>{state.side=checked;},{checkRoutes:true});
-  hint(panel,'У остальных блоков выход снизу. Линия входит в следующий блок сверху. Наконечник нужен при движении влево или вверх.');
+  hint(panel,t('snapHint'));
+  option(panel,t('sidePorts'),state.side,checked=>{state.side=checked;},{checkRoutes:true});
+  hint(panel,t('portRules'));
 }

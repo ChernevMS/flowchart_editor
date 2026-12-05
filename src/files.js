@@ -8,20 +8,20 @@ function download(type,contents,name) {
 function printSheet() {
   if (native) {platform.reportAction('print', svgContent()); return;}
   $('print-frame')?.remove();
-  const frame=control('iframe',{id:'print-frame',title:'Лист для печати'},document.body);
+  const frame=control('iframe',{id:'print-frame',title:t('printSheet')},document.body);
   frame.addEventListener('load',()=>{
     frame.contentWindow.focus(); frame.contentWindow.print();
   },{once:true});
-  frame.srcdoc='<!doctype html><html lang="ru"><meta charset="utf-8"><title>Блок-схема</title>'
+  frame.srcdoc=`<!doctype html><html lang="${language()}"><meta charset="utf-8"><title>${t('flowchart')}</title>`
     +'<style>@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0}svg{display:block;width:210mm;height:296mm}</style>'
     +svgContent()+'</html>';
 }
 function openProjectText(contents) {
   try {
     replaceProject(parseProject(contents));
-    notice=routeConflicts().size?'Проект открыт. Разведи отмеченные линии, чтобы сохранить SVG или PDF.':'Проект открыт.';
+    notice=routeConflicts().size?t('openedConflicts'):t('opened');
   } catch (error) {
-    notice=error instanceof SyntaxError?'В файле нет проекта редактора.':error.message;
+    notice=error instanceof SyntaxError?t('invalidFile'):error.message;
   }
   updateStatus();
 }
@@ -36,9 +36,9 @@ $('file').onchange=async()=>{
   const file=$('file').files[0]; $('file').value='';
   if (!file) return;
   try {
-    if (file.size>MAX_PROJECT_BYTES) throw new Error('Файл проекта слишком большой.');
+    if (file.size>MAX_PROJECT_BYTES) throw new Error(t('sizeError'));
     openProjectText(await file.text());
   } catch (error) {
-    notice=error instanceof SyntaxError?'В файле нет проекта редактора.':error.message; updateStatus();
+    notice=error instanceof SyntaxError?t('invalidFile'):error.message; updateStatus();
   }
 };

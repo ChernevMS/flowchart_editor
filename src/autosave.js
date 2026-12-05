@@ -4,7 +4,7 @@ let saveRevision = 0, pendingSave = null;
 
 function parseProject(raw) {
   if (typeof raw !== 'string' || new Blob([raw]).size > MAX_PROJECT_BYTES)
-    throw new Error('Файл проекта слишком большой.');
+    throw new Error(t('sizeError'));
   return normalizedProject(JSON.parse(raw));
 }
 function load() {
@@ -21,22 +21,22 @@ function load() {
       if (backup === null) continue;
       try {
         const recovered = parseProject(backup);
-        startupNotice = 'Восстановлена резервная копия.';
+        startupNotice = t('recovered');
         return recovered;
       } catch { /* Try the next generation. */ }
     }
     if (!corruptPrimary) return newProject(example('main'));
-    throw new Error('Автосохранение повреждено.');
+    throw new Error(t('damaged'));
   } catch (error) {
     storageLocked = true;
-    storageNotice = 'Автосохранение приостановлено. Сохраните проект в отдельный файл.';
+    storageNotice = t('paused');
     startupNotice = error.message;
     return newProject(empty());
   }
 }
 function writeBrowserDraft(raw) {
   if (localStorage.getItem(STORE) !== previousRaw)
-    throw new Error('Проект изменён в другом окне. Сохраните свою копию.');
+    throw new Error(t('conflict'));
   if (raw === previousRaw) return;
   if (corruptPrimary) {
     localStorage.setItem(STORE+'.damaged.'+id(),previousRaw);
@@ -52,11 +52,11 @@ function writeBrowserDraft(raw) {
 function draftForExit() {
   if (storageLocked || !dirty) return null;
   const data = JSON.stringify(project);
-  if (new Blob([data]).size > MAX_PROJECT_BYTES) throw new Error('Файл проекта слишком большой.');
+  if (new Blob([data]).size > MAX_PROJECT_BYTES) throw new Error(t('sizeError'));
   return {data, damaged:corruptPrimary};
 }
 function saveError(error) {
-  storageNotice = 'Не удалось сохранить проект.' + ' ' + (error.message || String(error));
+  storageNotice = t('saveError') + ' ' + (error.message || String(error));
   updateStatus();
 }
 function flushSave() {

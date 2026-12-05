@@ -195,7 +195,7 @@ function syncSheetViews() {
   for (const [index,sheet] of project.sheets.entries()) {
     const active=sheet.id===project.active;
     const thumb=control('button',{type:'button',className:`thumbnail${active?' active':''}`,draggable:true,
-      title:`${sheet.name} · перетащи, чтобы изменить порядок`},thumbs);
+      title:t('thumbDrag',{name:sheet.name})},thumbs);
     thumb.dataset.sheet=sheet.id;
     thumb.setAttribute('aria-current',String(active));
     thumb.append(sheetPreview(sheet,'thumb'));
@@ -225,7 +225,7 @@ function syncSheetViews() {
     const card=control('section',{className:`sheet-card ${active?'active':'inactive'}`},cards);
     card.dataset.sheet=sheet.id;
     const grip=control('button',{type:'button',className:'sheet-grip',
-      title:`${sheet.name} · перетащи в ячейку`},card,sheet.name);
+      title:t('sheetDrag',{name:sheet.name})},card,sheet.name);
     grip.addEventListener('pointerdown',event=>startSheetMove(event,sheet,card));
     grip.addEventListener('click',()=>activateSheet(sheet.id,false));
     card.append(active?board:sheetPreview(sheet,'paper'));

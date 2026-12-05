@@ -3,7 +3,7 @@ function pushHistory(item) {
   redo.length = 0;
 }
 function remember(previous=copy(state)) {pushHistory({sheet:project.active,model:previous});}
-const crossingNotice='Изменение создало бы пересечение линий. Выбери другой маршрут.';
+
 function change(fn,{checkRoutes=false,movedBlocks,done}={}) {
   const previous=copy(state), before=checkRoutes?routeConflicts():null;
   const beforeMove=movedBlocks?positionIssues():null;
@@ -11,11 +11,11 @@ function change(fn,{checkRoutes=false,movedBlocks,done}={}) {
   useGrid();
   const placement=beforeMove&&repairMovedRoutes(new Set(movedBlocks),beforeMove);
   if ((before&&hasNewConflicts(before))||placement?.issues.length) {
-    setModel(previous); notice=crossingNotice; redraw(); return false;
+    setModel(previous); notice=t('invalidRoute'); redraw(); return false;
   }
   remember(previous);
   done?.();
-  notice=placement?.rerouted?'Маршруты перестроены с учётом новых позиций блоков.':'';
+  notice=placement?.rerouted?t('rerouted'):'';
   saveLocal(); redraw(); return true;
 }
 function restore(from,to) {

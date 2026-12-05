@@ -48,7 +48,7 @@ function moveGroup(dx,dy) {
   }
   const moved=drag.nodes.map(([n,x,y])=>({...n,x:x+dx,y:y+dy}));
   if (allGrid&&(moved.some(n=>!gridAddress([n.x,n.y]))||!placementFree(moved,drag.members))) {
-    notice='Группа не помещается в эти ячейки.'; updateStatus(); return;
+    notice=t('groupBlocked'); updateStatus(); return;
   }
   if (!drag.changed) {
     if (!dx&&!dy) return;
@@ -71,7 +71,7 @@ function lineDragPath(drag,offset) {
 function applyLineDrag(points) {
   const interior=points.slice(1,-1);
   if (interior.length>MAX_ROUTE_POINTS) {
-    notice='Достигнут предел изгибов этой линии.'; return;
+    notice=t('bendLimit'); return;
   }
   if (!drag.changed) {
     remember(); drag.changed=true;
@@ -116,7 +116,7 @@ $('board').addEventListener('pointerdown',event=>{
     if (!hit||hit.dist>12) return;
     const [a,b]=points.slice(hit.segment,hit.segment+2);
     if (Math.hypot(a[0]-b[0],a[1]-b[1])<16) {
-      notice='Выбери более длинный участок для изгиба.'; updateStatus(); return;
+      notice=t('longerSegment'); updateStatus(); return;
     }
     const along=a[0]===b[0]?1:0;
     notice='';
@@ -187,10 +187,10 @@ function stopDrag(event) {
     const problem=event.type==='pointercancel'?null:repairMovedRoutes(moved,drag.beforeIssues);
     if (!problem||problem.issues.length) {
       setModel(drag.beforeMove); save=false;
-      if (problem) routeMessage='Здесь стрелки пересекаются или проходят через блок. Блоки возвращены на прежние места.';
+      if (problem) routeMessage=t('moveFailed');
     } else {
       remember(drag.beforeMove);
-      if (problem.rerouted) routeMessage='Маршруты перестроены с учётом новых позиций блоков.';
+      if (problem.rerouted) routeMessage=t('rerouted');
     }
   }
   if (bending) stopRoute();
@@ -199,7 +199,7 @@ function stopDrag(event) {
   if (save) saveLocal();
   if (changed||bending||marquee) renderProperties();
   if (routeMessage) notice=routeMessage;
-  else if (blocked) notice=`Ячейка ${blocked} занята. Блок остался в последней свободной позиции.`;
+  else if (blocked) notice=t('cellLastFree',{cell:blocked});
   drawBoard(); updateStatus();
 }
 $('board').addEventListener('pointerup',stopDrag);

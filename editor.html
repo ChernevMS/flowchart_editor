@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lSDpPvymd92laOZvvzq3xxaDfEXXa6gQUSla0d9ZaP4='; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FTECBU40JA+L5IFyZ2SGc9dBNU4eA16Sf9HDUP7T+OE='; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -95,6 +95,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
 }
 @media(min-width:651px){html,body{overflow:hidden}}
 .zoom-percent{min-width:4ch;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.language-setting{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:15px;color:var(--muted)}.language-setting select{max-width:65%}
 </style>
 </head>
 <body>
@@ -103,50 +104,50 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
     <div class="logo" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 25 25" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="8" y="1.5" width="9" height="5.8" rx="2.9"/><path d="M12.5 7.3v3m0 0-6 4.2 6 4.2 6-4.2zM12.5 18.7v4m6-8.2h4v7"/></svg></div>
     <h1>Flowchart Editor</h1>
   </div>
-  <nav class="actions" aria-label="Файл">
-    <button class="btn" id="open">Открыть проект</button>
-    <button class="btn" id="save">Сохранить проект</button>
-    <button class="btn" id="svg-export" title="Скачать векторное изображение">SVG</button>
-    <button class="btn primary" id="print">Печать / PDF</button>
-    <input class="visually-hidden" type="file" id="file" accept=".json,application/json" tabindex="-1" aria-label="Файл проекта">
+  <nav class="actions" aria-label="" data-i18n-aria-label="file">
+    <button class="btn" id="open"><span data-i18n="open"></span></button>
+    <button class="btn" id="save"><span data-i18n="save"></span></button>
+    <button class="btn" id="svg-export" title="" data-i18n-title="svgHint">SVG</button>
+    <button class="btn primary" id="print"><span data-i18n="print"></span></button>
+    <input class="visually-hidden" type="file" id="file" accept=".json,application/json" tabindex="-1" aria-label="" data-i18n-aria-label="projectFile">
   </nav>
 </header>
 <main class="workspace">
-  <aside class="sidebar pages" id="pages-panel" aria-label="Миниатюры листов">
+  <aside class="sidebar pages" id="pages-panel" aria-label="" data-i18n-aria-label="thumbnails">
     <div class="pages-heading">
-      <h2 class="section">Листы</h2>
-      <button class="btn" id="add-sheet" aria-label="Добавить лист" title="Добавить лист">＋</button>
+      <h2 class="section"><span data-i18n="sheets"></span></h2>
+      <button class="btn" id="add-sheet" aria-label="" data-i18n-aria-label="addSheet" title="" data-i18n-title="addSheet">＋</button>
     </div>
     <div id="sheet-list" class="page-list"></div>
   </aside>
   <aside class="sidebar palette">
-    <h2 class="section">Добавить блок</h2>
+    <h2 class="section"><span data-i18n="addBlock"></span></h2>
     <div class="shape-list" id="palette"></div>
     <hr>
-    <button id="connect" class="btn full link-mode" aria-pressed="false">↳ Соединить</button>
-    <button id="new" class="btn full">Очистить лист</button>
-    <p class="hint"><strong>Двойной щелчок</strong> открывает редактирование текста блока.</p>
-    <details class="hint"><summary class="help-summary">Горячие клавиши</summary>Shift + щелчок или рамка — выделить несколько<br>⌘ / Ctrl + C, V — копировать и вставить<br>D — соединить<br>Esc — отменить прокладку<br>Delete — удалить<br>⌘ / Ctrl + Z — отменить<br>⌘ / Ctrl + Shift + Z — вернуть</details>
+    <button id="connect" class="btn full link-mode" aria-pressed="false"><span data-i18n="connect"></span></button>
+    <button id="new" class="btn full"><span data-i18n="clear"></span></button>
+    <p class="hint"><strong><span data-i18n="doubleClick"></span></strong> <span data-i18n="editHint"></span></p>
+    <details class="hint"><summary class="help-summary"><span data-i18n="shortcuts"></span></summary><span data-i18n="multiKey"></span><br><span data-i18n="copyKey"></span><br><span data-i18n="connectKey"></span><br><span data-i18n="cancelKey"></span><br><span data-i18n="deleteKey"></span><br><span data-i18n="undoKey"></span><br><span data-i18n="redoKey"></span></details>
   </aside>
-  <section class="stage" aria-label="Листы проекта">
+  <section class="stage" aria-label="" data-i18n-aria-label="projectSheets">
     <div class="toolbar">
       <div class="tools">
-        <button class="btn icon" id="undo" aria-label="Отменить" title="Отменить">↶</button>
-        <button class="btn icon" id="redo" aria-label="Вернуть" title="Вернуть">↷</button>
-        <button class="btn icon" id="toggle-pages" aria-label="Миниатюры листов" title="Миниатюры листов" aria-pressed="true" aria-controls="pages-panel">▤</button>
-        <span class="page-name">Лист A4 · книжный</span>
+        <button class="btn icon" id="undo" aria-label="" data-i18n-aria-label="undo" title="" data-i18n-title="undo">↶</button>
+        <button class="btn icon" id="redo" aria-label="" data-i18n-aria-label="redo" title="" data-i18n-title="redo">↷</button>
+        <button class="btn icon" id="toggle-pages" aria-label="" data-i18n-aria-label="thumbnails" title="" data-i18n-title="thumbnails" aria-pressed="true" aria-controls="pages-panel">▤</button>
+        <span class="page-name"><span data-i18n="a4"></span></span>
       </div>
       <div class="zoom">
-        <button class="btn view-toggle" id="fit" title="Уместить активный лист">Весь лист</button>
-        <button class="btn view-toggle" id="fit-all" aria-pressed="false" title="Уместить все листы">Все листы</button>
-        <button class="btn icon" id="smaller" aria-label="Уменьшить">−</button>
-        <span id="zoom-percent" aria-label="Масштаб" class="zoom-percent"></span>
-        <button class="btn icon" id="larger" aria-label="Увеличить">+</button>
+        <button class="btn view-toggle" id="fit" title="" data-i18n-title="fitHint"><span data-i18n="fit"></span></button>
+        <button class="btn view-toggle" id="fit-all" aria-pressed="false" title="" data-i18n-title="fitAllHint"><span data-i18n="fitAll"></span></button>
+        <button class="btn icon" id="smaller" aria-label="" data-i18n-aria-label="zoomOut">−</button>
+        <span id="zoom-percent" aria-label="" data-i18n-aria-label="zoom" class="zoom-percent"></span>
+        <button class="btn icon" id="larger" aria-label="" data-i18n-aria-label="zoomIn">+</button>
       </div>
     </div>
     <div class="viewport" id="viewport">
       <div class="sheet-wrap" id="sheet-wrap">
-        <svg class="sheet" id="board" viewBox="0 0 760 1075" aria-label="Блок-схема" xmlns="http://www.w3.org/2000/svg">
+        <svg class="sheet" id="board" viewBox="0 0 760 1075" aria-label="" data-i18n-aria-label="flowchart" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r=".7" fill="#bacdce"/></pattern>
             <marker id="arrow" markerWidth="8" markerHeight="8" refX="7.5" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#263940"/></marker>
@@ -158,11 +159,15 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
     <div class="status" id="status" role="status"></div>
   </section>
   <aside class="sidebar inspector">
-    <h2 class="section" id="inspector-title">Лист</h2>
+    <label class="language-setting"><span data-i18n="language"></span>
+      <select id="language"><option value="system" data-i18n="system"></option><option value="ru">Русский</option><option value="en">English</option></select>
+    </label>
+    <h2 class="section" id="inspector-title"><span data-i18n="sheet"></span></h2>
     <div id="properties" class="settings"></div>
   </aside>
 </main>
 <script>'use strict';
+const translations={"ru":{"file":"Файл","open":"Открыть проект","save":"Сохранить проект","svgHint":"Скачать векторное изображение","print":"Печать / PDF","projectFile":"Файл проекта","thumbnails":"Миниатюры листов","sheets":"Листы","addSheet":"Добавить лист","addBlock":"Добавить блок","connect":"↳ Соединить","clear":"Очистить лист","doubleClick":"Двойной щелчок","editHint":"открывает редактирование текста блока.","shortcuts":"Горячие клавиши","multiKey":"Shift + щелчок или рамка — выделить несколько","copyKey":"⌘ / Ctrl + C, V — копировать и вставить","connectKey":"D — соединить","cancelKey":"Esc — отменить прокладку","deleteKey":"Delete — удалить","undoKey":"⌘ / Ctrl + Z — отменить","redoKey":"⌘ / Ctrl + Shift + Z — вернуть","projectSheets":"Листы проекта","undo":"Отменить","redo":"Вернуть","a4":"Лист A4 · книжный","zoomOut":"Уменьшить","fitHint":"Уместить активный лист","fit":"Весь лист","fitAllHint":"Уместить все листы","fitAll":"Все листы","zoomIn":"Увеличить","flowchart":"Блок-схема","sheet":"Лист","terminator":"Начало / конец","start":"Начало","process":"Действие","decision":"Условие","conditionText":"Условие?","io":"Ввод / вывод","inputData":"Ввод данных","predefined":"Подпрограмма","connector":"Соединитель","input":"Ввод input","outputInput":"Вывод input","output":"Вывод output","freeMemory":"Освобождение\nпамяти","yes":"Да","no":"Нет","sheetNumber":"Лист {number}","routing":"Прокладка линии","finishHint":"Щёлкни по блоку или существующей линии, чтобы закончить. Для изгиба щёлкни по свободному месту на листе.","removeTurn":"Убрать последний поворот","cancelRoute":"Отменить прокладку","addingBend":"Добавление изгиба","bendHint":"Щёлкни по участку стрелки или потяни его в нужную сторону.","cancelBend":"Отменить добавление","selectedCount":"Выделено блоков: {count}","groupMove":"Перетащи любой из выделенных блоков, чтобы переместить всю группу.","copyBlocks":"Копировать блоки","pasteBlocks":"Вставить блоки","removeBlocks":"Удалить блоки","cell":"Ячейка на листе","offGrid":"Вне сетки","blockText":"Текст блока","textLong":"Сократи текст, чтобы он полностью поместился в блоке.","newLine":"Для второй строки нажми Enter.","shape":"Форма","connectTo":"Соединить с…","copyBlock":"Копировать блок","removeBlock":"Удалить блок","edge":"Соединение","label":"Подпись","labelExample":"Например, Да","decisionPort":"Выход из ромба","bottom":"Снизу","left":"Слева","right":"Справа","noLabel":"Без подписи","dragHandles":"Перетаскивай квадратные маркеры, чтобы двигать участки линии.","addBend":"Добавить изгиб","reroute":"Переложить линию","automatic":"Автоматический маршрут","deleteLine":"Удалить линию","tipHint":"Наконечник появляется, если хотя бы один участок идёт влево или вверх.","startLine":"Начало линии","portHint":"Выбери выход блока. Круглые точки показывают, откуда можно начать линию.","sheetName":"Название листа","earlier":"← Раньше","later":"Позже →","deleteSheet":"Удалить лист","columns":"Столбцы","rows":"Строки","applySize":"Применить размер","addressGrid":"Буквы и номера на листе","snap":"Строгая привязка к сетке","align":"Выровнять все блоки","snapHint":"В режиме строгой привязки центр блока встаёт в ячейку. В каждой ячейке помещается один блок.","sidePorts":"Боковые выходы из ромба","portRules":"У остальных блоков выход снизу. Линия входит в следующий блок сверху. Наконечник нужен при движении влево или вверх.","printSheet":"Лист для печати","openedConflicts":"Проект открыт. Разведи отмеченные линии, чтобы сохранить SVG или PDF.","opened":"Проект открыт.","invalidFile":"В файле нет проекта редактора.","sizeError":"Файл проекта слишком большой.","jsonName":"Блок-схемы.json","svgName":"Блок-схема.svg","line":"Линия","lineLabel":"Линия: {label}","dragX":"Перетащить влево или вправо","dragY":"Перетащить вверх или вниз","groupBlocked":"Группа не помещается в эти ячейки.","bendLimit":"Достигнут предел изгибов этой линии.","longerSegment":"Выбери более длинный участок для изгиба.","moveFailed":"Здесь стрелки пересекаются или проходят через блок. Блоки возвращены на прежние места.","rerouted":"Маршруты перестроены с учётом новых позиций блоков.","cellLastFree":"Ячейка {cell} занята. Блок остался в последней свободной позиции.","thumbDrag":"{name} · перетащи, чтобы изменить порядок","sheetDrag":"{name} · перетащи в ячейку","invalidProject":"Файл не похож на проект редактора.","badGrid":"Недопустимый размер сетки.","badSettings":"Некорректные параметры листа.","badBlock":"В проекте есть некорректный блок.","badEdge":"В проекте есть некорректное соединение.","badSheets":"В проекте некорректный список листов.","badSheet":"В проекте есть некорректный лист.","invalidRoute":"Изменение создало бы пересечение линий. Выбери другой маршрут.","pathHint":"Щёлкни по листу для поворота, по блоку или линии — для завершения.","exitHint":"Выбери точку выхода или щёлкни по блоку, чтобы начать снизу.","segmentHint":"Щёлкни по участку стрелки или потяни его, чтобы добавить изгиб.","busyCell":"Ячейка {cell} занята.","cellAt":"Ячейка {cell}","overlap":"Блоки перекрываются. Раздвинь их, чтобы сохранить читаемость.","crossings":"Линии пересекаются. Разведи их, чтобы сохранить SVG или PDF.","blockCrossing":"Линия проходит через блок. Выбери линию и нажми «Переложить линию».","arrowTip":"Есть ход влево или вверх. Наконечник добавлен.","noTip":"Все участки идут вниз или вправо. Наконечник не нужен.","copied":"Скопировано блоков: {count}","objectLimit":"Достигнут предел объектов на листе.","pasteSpace":"Для вставки группы нужно больше свободного места на листе.","alignLimit":"В сетке {cells} ячеек. Чтобы выровнять схему, оставь не больше {cells} блоков.","aligned":"Блоки выровнены по сетке.","gridCapacity":"В сетке {cells} ячеек, а на листе {nodes} блоков. Увеличь число строк или столбцов.","noCell":"Нет свободной ячейки. Освободи место или отключи строгую привязку.","recovered":"Восстановлена резервная копия.","damaged":"Автосохранение повреждено.","paused":"Автосохранение приостановлено. Сохраните проект в отдельный файл.","conflict":"Проект изменён в другом окне. Сохраните свою копию.","saveError":"Не удалось сохранить проект.","cancel":"Отмена","quitUnsaved":"Выйти без сохранения","chooseProject":"Выбери JSON-файл, сохранённый в редакторе блок-схем.","openError":"Не удалось открыть проект","svgSaved":"SVG сохранён.","saved":"Проект сохранён.","fileError":"Не удалось сохранить файл","printError":"Не удалось подготовить лист","about":"О приложении","quit":"Завершить","openMenu":"Открыть проект…","saveMenu":"Сохранить проект…","svgMenu":"Экспортировать SVG…","printMenu":"Печать / PDF…","edit":"Правка","cut":"Вырезать","copy":"Копировать","paste":"Вставить","selectAll":"Выделить всё","invalidMessage":"Некорректный запрос редактора.","eightMB":"Файл проекта больше 8 МБ.","pdfError":"Не удалось создать PDF со схемой.","language":"Язык","system":"Системный","zoom":"Масштаб","blockCount":{"one":"{n} блок","few":"{n} блока","many":"{n} блоков","other":"{n} блока"},"lineCount":{"one":"{n} линия","few":"{n} линии","many":"{n} линий","other":"{n} линии"}},"en":{"file":"File","open":"Open project","save":"Save project","svgHint":"Download vector image","print":"Print / PDF","projectFile":"Project file","thumbnails":"Sheet thumbnails","sheets":"Sheets","addSheet":"Add sheet","addBlock":"Add block","connect":"↳ Connect","clear":"Clear sheet","doubleClick":"Double-click","editHint":"to edit the text of a block.","shortcuts":"Keyboard shortcuts","multiKey":"Shift-click or drag a box to select several blocks","copyKey":"⌘ / Ctrl + C, V — copy and paste","connectKey":"D — connect","cancelKey":"Esc — cancel routing","deleteKey":"Delete — delete selection","undoKey":"⌘ / Ctrl + Z — undo","redoKey":"⌘ / Ctrl + Shift + Z — redo","projectSheets":"Project sheets","undo":"Undo","redo":"Redo","a4":"A4 sheet · portrait","zoomOut":"Zoom out","fitHint":"Fit active sheet","fit":"Fit sheet","fitAllHint":"Fit all sheets","fitAll":"Fit all","zoomIn":"Zoom in","flowchart":"Flowchart","sheet":"Sheet","terminator":"Terminator","start":"Start","process":"Process","decision":"Decision","conditionText":"Condition?","io":"Input/Output","inputData":"Input data","predefined":"Predefined Process","connector":"Connector","input":"Read input","outputInput":"Display input","output":"Display output","freeMemory":"Free\nmemory","yes":"Yes","no":"No","sheetNumber":"Sheet {number}","routing":"Routing connector","finishHint":"Click a block or an existing connector to finish. Click an empty spot to add a bend.","removeTurn":"Remove last bend","cancelRoute":"Cancel routing","addingBend":"Adding a bend","bendHint":"Click or drag a connector segment.","cancelBend":"Cancel bend","selectedCount":"Selected blocks: {count}","groupMove":"Drag any selected block to move the group.","copyBlocks":"Copy blocks","pasteBlocks":"Paste blocks","removeBlocks":"Delete blocks","cell":"Sheet cell","offGrid":"Off grid","blockText":"Block text","textLong":"Shorten the text to fit it inside the block.","newLine":"Press Enter for a second line.","shape":"Shape","connectTo":"Connect to…","copyBlock":"Copy block","removeBlock":"Delete block","edge":"Connection","label":"Label","labelExample":"For example, Yes","decisionPort":"Decision exit","bottom":"Bottom","left":"Left","right":"Right","noLabel":"No label","dragHandles":"Drag the square handles to move connector segments.","addBend":"Add bend","reroute":"Reroute connector","automatic":"Automatic route","deleteLine":"Delete connector","tipHint":"An arrowhead appears when a segment points left or up.","startLine":"Connector origin","portHint":"Select an exit on a block. The circles show available ports.","sheetName":"Sheet name","earlier":"← Earlier","later":"Later →","deleteSheet":"Delete sheet","columns":"Columns","rows":"Rows","applySize":"Apply size","addressGrid":"Show row and column labels","snap":"Snap to grid","align":"Align all blocks","snapHint":"Snap to grid centers each block in a cell. Each cell holds one block.","sidePorts":"Side exits on decisions","portRules":"Other blocks connect from the bottom and receive connections at the top. Leftward and upward paths have arrowheads.","printSheet":"Print sheet","openedConflicts":"Project opened. Separate the highlighted connectors before exporting SVG or PDF.","opened":"Project opened.","invalidFile":"The file does not contain a flowchart project.","sizeError":"The project exceeds the file size limit.","jsonName":"Flowcharts.json","svgName":"Flowchart.svg","line":"Connector","lineLabel":"Connector: {label}","dragX":"Drag left or right","dragY":"Drag up or down","groupBlocked":"The group does not fit in these cells.","bendLimit":"This connector has reached its bend limit.","longerSegment":"Choose a longer segment for the bend.","moveFailed":"The move would cross a connector or block. The blocks have been returned to their previous positions.","rerouted":"Connectors were rerouted around the moved blocks.","cellLastFree":"Cell {cell} is occupied. The block stayed in its last available position.","thumbDrag":"{name} · drag to reorder","sheetDrag":"{name} · drag to a cell","invalidProject":"Invalid flowchart project.","badGrid":"Invalid grid dimensions.","badSettings":"Invalid sheet settings.","badBlock":"The project contains an invalid block.","badEdge":"The project contains an invalid connection.","badSheets":"Invalid sheet list.","badSheet":"The project contains an invalid sheet.","invalidRoute":"The change would create a crossing. Choose a different route.","pathHint":"Click the sheet to add a bend, or a block or connector to finish.","exitHint":"Select a port or click a block to start at its bottom exit.","segmentHint":"Click or drag a connector segment to add a bend.","busyCell":"Cell {cell} is occupied.","cellAt":"Cell {cell}","overlap":"Blocks overlap. Move them apart for readability.","crossings":"Connectors cross. Separate them before exporting SVG or PDF.","blockCrossing":"A connector crosses a block. Select it and choose Reroute connector.","arrowTip":"A segment goes left or up. An arrowhead was added.","noTip":"Every segment goes down or right. No arrowhead is needed.","copied":"Copied blocks: {count}","objectLimit":"The sheet has reached its object limit.","pasteSpace":"The group needs more space on the sheet.","alignLimit":"The grid has {cells} cells. Keep at most {cells} blocks to align the sheet.","aligned":"Blocks aligned to the grid.","gridCapacity":"The grid has {cells} cells for {nodes} blocks. Add rows or columns.","noCell":"No free cell. Clear space or turn off snap to grid.","recovered":"Recovered the project from a backup.","damaged":"The autosave is damaged.","paused":"Autosave is paused. Save your project to a separate file.","conflict":"Another window changed this project. Save your own copy.","saveError":"Could not save the project.","cancel":"Cancel","quitUnsaved":"Quit without saving","chooseProject":"Choose a Flowchart Editor JSON project.","openError":"Could not open the project","svgSaved":"SVG saved.","saved":"Project saved.","fileError":"Could not save the file","printError":"Could not prepare the sheet","about":"About Flowchart Editor","quit":"Quit","openMenu":"Open project…","saveMenu":"Save project…","svgMenu":"Export SVG…","printMenu":"Print / PDF…","edit":"Edit","cut":"Cut","copy":"Copy","paste":"Paste","selectAll":"Select all","invalidMessage":"Invalid editor request.","eightMB":"The project exceeds 8 MiB.","pdfError":"Could not create a PDF of the flowchart.","language":"Language","system":"System","zoom":"Zoom","blockCount":{"one":"{n} block","other":"{n} blocks"},"lineCount":{"one":"{n} connector","other":"{n} connectors"}}};
 // Platform-specific calls terminate here. The browser adapter requires no bridge.
 const native = window.flowchartHost;
 const tauri = window.__TAURI__;
@@ -185,6 +190,51 @@ if (!Array.prototype.at) Object.defineProperty(Array.prototype,'at',{
   }
 });
 
+function initialLanguage() {
+  if (native) return native.language;
+  try { return localStorage.getItem('flowchart.language') || 'system'; }
+  catch { return 'system'; }
+}
+let languageChoice=initialLanguage();
+function language() {
+  return languageChoice==='system'
+    ? ((native?.systemLanguage || navigator.language).toLowerCase().split('-')[0]==='ru'?'ru':'en')
+    : (languageChoice==='ru'?'ru':'en');
+}
+function t(key,params={}) {
+  let value=translations[language()][key]??translations.en[key];
+  if (typeof value==='object') value=value[new Intl.PluralRules(language()).select(params.n)]??value.other;
+  return value.replace(/\{(\w+)\}/g,(_,name)=>String(params[name]));
+}
+function translateControls() {
+  document.documentElement.lang=language();
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent=t(el.dataset.i18n);
+  for (const attr of ['aria-label','title']) {
+    const key='data-i18n-'+attr;
+    for (const el of document.querySelectorAll('['+key+']')) el.setAttribute(attr,t(el.getAttribute(key)));
+  }
+  $('language').value=languageChoice;
+}
+function setLanguage(value) {
+  if (!['ru','en','system'].includes(value)) return;
+  const old=language();
+  languageChoice=value;
+  if (native) platform.reportAction('language',value);
+  else {
+    try { localStorage.setItem('flowchart.language',value); }
+    catch (error) { showMacNotice(error.message); }
+  }
+  // Retain diagnostics while changing their language, including an OS error suffix.
+  for (const key of Object.keys(translations[old])) {
+    const before=translations[old][key], after=translations[language()][key];
+    if (typeof before!=='string') continue;
+    if (notice===before) notice=after;
+    if (storageNotice.startsWith(before)) storageNotice=after+storageNotice.slice(before.length);
+  }
+  translateControls(); pageLayoutKey=''; redraw();
+  if (tauri) platform.reportAction('language',language());
+}
+
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
 const arrowDefinition = $('arrow');
@@ -198,12 +248,12 @@ const COMPACT_SHEET_SCALE=.25;
 const STORE = 'seminar-flowchart-v1';
 const SIDE = {bottom:[0,1], left:[-1,0], right:[1,0], top:[0,-1]};
 const TYPES = {
-  terminal: {name:'Начало / конец', text:'Начало'},
-  action: {name:'Действие', text:'Действие'},
-  condition: {name:'Условие', text:'Условие?'},
-  io: {name:'Ввод / вывод', text:'Ввод данных'},
-  call: {name:'Подпрограмма', text:'process(input)'},
-  connector: {name:'Соединитель', text:'A'}
+  terminal: {get name(){return t('terminator')}, get text(){return t('start')}},
+  action: {get name(){return t('process')}, get text(){return t('process')}},
+  condition: {get name(){return t('decision')}, get text(){return t('conditionText')}},
+  io: {get name(){return t('io')}, get text(){return t('inputData')}},
+  call: {get name(){return t('predefined')}, text:'process(input)'},
+  connector: {get name(){return t('connector')}, text:'A'}
 };
 const copy = value => JSON.parse(JSON.stringify(value));
 function empty() {
@@ -217,17 +267,17 @@ function example(which) {
     model.edges.push({id,from,to,port,label,points,join,segmentRoute:false});
   }
   if (which === 'main') {
-    block('a','terminal','Начало',2,1);
-    block('b','io','Ввод input',2,2);
+    block('a','terminal',t('start'),2,1);
+    block('b','io',t('input'),2,2);
     block('c','condition','input != NULL?',2,3);
-    block('d','io','Вывод input',2,4);
+    block('d','io',t('outputInput'),2,4);
     block('e','call','output =\nprocess(input)',2,5);
-    block('f','io','Вывод output',2,6);
-    block('g','action','Освобождение\nпамяти',2,7);
-    block('h','io','Ввод input',2,8);
+    block('f','io',t('output'),2,6);
+    block('g','action',t('freeMemory'),2,7);
+    block('h','io',t('input'),2,8);
     block('i','terminal','return 0',3,4);
-    edge('ab','a','b'); edge('bc','b','c'); edge('cd','c','d','Да');
-    edge('ci','c','i','Нет','right'); edge('de','d','e'); edge('ef','e','f');
+    edge('ab','a','b'); edge('bc','b','c'); edge('cd','c','d',t('yes'));
+    edge('ci','c','i',t('no'),'right'); edge('de','d','e'); edge('ef','e','f');
     edge('fg','f','g'); edge('gh','g','h');
     edge('hb','h',null,'','bottom',[],{id:'bc',segment:0, t:4/7});
   } else {
@@ -237,7 +287,7 @@ function example(which) {
     block('d','action','out[j] = str[i]\ni++, j++',2,4);
     block('e','action',"out[j] = '\\0'",3,4);
     block('f','terminal','return',3,5);
-    edge('ab','a','b'); edge('bc','b','c'); edge('cd','c','d','Да'); edge('ce','c','e','Нет','right');
+    edge('ab','a','b'); edge('bc','b','c'); edge('cd','c','d',t('yes')); edge('ce','c','e',t('no'),'right');
     edge('ef','e','f');
     edge('db','d',null,'','bottom',[],{id:'bc',segment:0,t:4/7});
   }
@@ -245,7 +295,7 @@ function example(which) {
 }
 function newProject(model) {
   const key=id();
-  return {version:2,active:key,sheets:[{id:key,name:'Лист 1',col:0,row:0,model}]};
+  return {version:2,active:key,sheets:[{id:key,name:t('sheetNumber',{number:1}),col:0,row:0,model}]};
 }
 function validSheetCoord(value) {return Number.isInteger(value)&&Math.abs(value)<=MAX_SHEET_COORD;}
 function sortSheets(sheets) {sheets.sort((a,b)=>a.row-b.row||a.col-b.col);}
@@ -383,17 +433,17 @@ function nearestOn(p,xy) {
 
 function normalized(data) {
   if (data?.version !== 1 || !Array.isArray(data.nodes) || !Array.isArray(data.edges) ||
-    data.nodes.length > 250 || data.edges.length > 500) throw new Error('Файл не похож на проект редактора.');
+    data.nodes.length > 250 || data.edges.length > 500) throw new Error(t('invalidProject'));
   const validId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(id);
   const number = (v, max) => Number.isFinite(v) && v >= 0 && v <= max;
   for (const [key,max] of [['columns',MAX_COLS],['rows',MAX_ROWS]])
-    if (data[key]!==undefined && (!Number.isInteger(data[key])||data[key]<1||data[key]>max)) throw new Error('Недопустимый размер сетки.');
-  for (const key of ['grid','snap','side']) if (data[key]!==undefined && typeof data[key]!=='boolean') throw new Error('Некорректные параметры листа.');
+    if (data[key]!==undefined && (!Number.isInteger(data[key])||data[key]<1||data[key]>max)) throw new Error(t('badGrid'));
+  for (const key of ['grid','snap','side']) if (data[key]!==undefined && typeof data[key]!=='boolean') throw new Error(t('badSettings'));
   const ids = new Set(), edgeIds = new Set();
   const nodes = data.nodes.map(n => {
     if (!n || !validId(n.id) || ids.has(n.id) || !Object.prototype.hasOwnProperty.call(TYPES,n.type) ||
       typeof n.type !== 'string' || typeof n.text !== 'string' || n.text.length > 160 || !number(n.x,W) || !number(n.y,H))
-      throw new Error('В проекте есть некорректный блок.');
+      throw new Error(t('badBlock'));
     ids.add(n.id);
     return {id:n.id,type:n.type,text:n.text, x:limit(n.x,90,W-90), y:limit(n.y,47,H-34)};
   });
@@ -403,7 +453,7 @@ function normalized(data) {
       !e.points.every(p => Array.isArray(p) && p.length===2 && number(p[0],W) && number(p[1],H)) ||
       (e.join ? !edgeIds.has(e.join.id) || !number(e.join.t,1) || !Number.isInteger(e.join.segment) || e.join.segment < 0
         || (e.join.anchor !== undefined && (!Array.isArray(e.join.anchor) || e.join.anchor.length!==2 || !number(e.join.anchor[0],W) || !number(e.join.anchor[1],H)))
-        : !ids.has(e.to))) throw new Error('В проекте есть некорректное соединение.');
+        : !ids.has(e.to))) throw new Error(t('badEdge'));
     edgeIds.add(e.id);
     // Previous templates stored the left return at a fixed page-wide distance.
     const oldLoop=e.join?.id==='bc'&&!e.segmentRoute&&(
@@ -430,14 +480,14 @@ function normalized(data) {
 function normalizedProject(data) {
   if (data?.version!==2) return newProject(normalized(data));
   if (!Array.isArray(data.sheets)||!data.sheets.length||data.sheets.length>MAX_SHEETS)
-    throw new Error('В проекте некорректный список листов.');
+    throw new Error(t('badSheets'));
   const ids=new Set(), occupied=new Set();
   const sheets=data.sheets.map((sheet,i)=>{
     if (typeof sheet?.id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(sheet.id)||ids.has(sheet.id))
-      throw new Error('В проекте есть некорректный лист.');
+      throw new Error(t('badSheet'));
     ids.add(sheet.id);
     const name=typeof sheet.name==='string'?sheet.name.trim().slice(0,48):'';
-    return {id:sheet.id,name:name||`Лист ${i+1}`,col:sheet.col,row:sheet.row,model:normalized(sheet.model)};
+    return {id:sheet.id,name:name||t('sheetNumber',{number:i+1}),col:sheet.col,row:sheet.row,model:normalized(sheet.model)};
   });
   const active=ids.has(data.active)?data.active:sheets[0].id;
   for (const sheet of sheets) {
@@ -485,7 +535,7 @@ function addSheet() {
   if (drag||sheetMove||project.sheets.length>=MAX_SHEETS) return;
   pushHistory({project:copy(project)});
   let number=1;
-  while (project.sheets.some(s=>s.name===`Лист ${number}`)) number++;
+  while (project.sheets.some(s=>s.name===t('sheetNumber',{number}))) number++;
   const {row}=activeSheet();
   const columns=project.sheets.filter(s=>s.row===row).map(s=>s.col);
   let col=Math.max(...columns)+1;
@@ -497,7 +547,7 @@ function addSheet() {
       while (sheetAt(col,row)) col++;
     }
   }
-  const sheet={id:id(),name:`Лист ${number}`,col,row,model:empty()};
+  const sheet={id:id(),name:t('sheetNumber',{number}),col,row,model:empty()};
   project.sheets.push(sheet);
   sortSheets(project.sheets);
   fitted='all';
@@ -549,7 +599,7 @@ function pushHistory(item) {
   redo.length = 0;
 }
 function remember(previous=copy(state)) {pushHistory({sheet:project.active,model:previous});}
-const crossingNotice='Изменение создало бы пересечение линий. Выбери другой маршрут.';
+
 function change(fn,{checkRoutes=false,movedBlocks,done}={}) {
   const previous=copy(state), before=checkRoutes?routeConflicts():null;
   const beforeMove=movedBlocks?positionIssues():null;
@@ -557,11 +607,11 @@ function change(fn,{checkRoutes=false,movedBlocks,done}={}) {
   useGrid();
   const placement=beforeMove&&repairMovedRoutes(new Set(movedBlocks),beforeMove);
   if ((before&&hasNewConflicts(before))||placement?.issues.length) {
-    setModel(previous); notice=crossingNotice; redraw(); return false;
+    setModel(previous); notice=t('invalidRoute'); redraw(); return false;
   }
   remember(previous);
   done?.();
-  notice=placement?.rerouted?'Маршруты перестроены с учётом новых позиций блоков.':'';
+  notice=placement?.rerouted?t('rerouted'):'';
   saveLocal(); redraw(); return true;
 }
 function restore(from,to) {
@@ -944,7 +994,7 @@ function drawEdge(parent,e,points,interactive=true,conflicting=false,marker='arr
   const d=dPath(points), selected=interactive&&selection?.kind==='edge'&&selection.id===e.id;
   el('path',{d,class:`edge${selected?' selection':''}${conflicting?' conflicting':''}`,...(needsTip(points)?{'marker-end':`url(#${marker})`}:{})},parent);
   if (interactive) {
-    el('path',{d,class:'edge-hit','data-edge':e.id,tabindex:0,role:'button','aria-label':e.label?'Линия: '+e.label:'Линия'},parent);
+    el('path',{d,class:'edge-hit','data-edge':e.id,tabindex:0,role:'button','aria-label':e.label?t('lineLabel',{label:e.label}):t('line')},parent);
   }
   if (!e.label) return;
   const bend=points.length>2&&points[0][0]===points[1][0]&&Math.abs(points[1][1]-points[0][1])<24&&
@@ -997,7 +1047,7 @@ function drawOverlay(cache=paths()) {
       const vertical=a[0]===b[0];
       const handle=el('rect',{x:(a[0]+b[0]-size)/2,y:(a[1]+b[1]-size)/2,
         width:size,height:size,rx:3,class:`line-handle${vertical?' vertical':''}`,'data-segment':i-1},$('overlay'));
-      el('title',{},handle).textContent=vertical?'Перетащить влево или вправо':'Перетащить вверх или вниз';
+      el('title',{},handle).textContent=vertical?t('dragX'):t('dragY');
     }
     return;
   }
@@ -1101,27 +1151,27 @@ function relocateFocus(previous) {
 function renderProperties() {
   const panel=$('properties');
   panel.replaceChildren();
-  $('inspector-title').textContent=route?'Прокладка линии':'Лист';
+  $('inspector-title').textContent=route?t('routing'):t('sheet');
   if (route) {
-    hint(panel,'Щёлкни по блоку или существующей линии, чтобы закончить. Для изгиба щёлкни по свободному месту на листе.');
-    if (route.points.length) uiButton(panel,'Убрать последний поворот',()=>{
+    hint(panel,t('finishHint'));
+    if (route.points.length) uiButton(panel,t('removeTurn'),()=>{
       route.points.pop(); drawOverlay(); renderProperties(); updateStatus();
     },'btn full');
-    uiButton(panel,'Отменить прокладку',()=>{stopRoute();redraw();},'btn full');
+    uiButton(panel,t('cancelRoute'),()=>{stopRoute();redraw();},'btn full');
     return;
   }
   if (mode==='bend') {
-    $('inspector-title').textContent='Добавление изгиба';
-    hint(panel,'Щёлкни по участку стрелки или потяни его в нужную сторону.');
-    uiButton(panel,'Отменить добавление',()=>{stopRoute();notice='';redraw();},'btn full');
+    $('inspector-title').textContent=t('addingBend');
+    hint(panel,t('bendHint'));
+    uiButton(panel,t('cancelBend'),()=>{stopRoute();notice='';redraw();},'btn full');
     return;
   }
   if (selection?.kind==='group') {
-    $('inspector-title').textContent='Выделено блоков: '+selection.ids.length;
-    hint(panel,'Перетащи любой из выделенных блоков, чтобы переместить всю группу.');
-    uiButton(panel,'Копировать блоки',copyBlocks,'btn full');
-    if (clipboard) uiButton(panel,'Вставить блоки',pasteBlocks,'btn full');
-    uiButton(panel,'Удалить блоки',remove,'btn full delete');
+    $('inspector-title').textContent=t('selectedCount',{count:selection.ids.length});
+    hint(panel,t('groupMove'));
+    uiButton(panel,t('copyBlocks'),copyBlocks,'btn full');
+    if (clipboard) uiButton(panel,t('pasteBlocks'),pasteBlocks,'btn full');
+    uiButton(panel,t('removeBlocks'),remove,'btn full delete');
     return;
   }
   const n=selection?.kind==='node'&&node(selection.id);
@@ -1130,9 +1180,9 @@ function renderProperties() {
     $('inspector-title').textContent=TYPES[n.type].name;
     const address=gridAddress([n.x,n.y]);
     if (state.snap) {
-      caption(panel,'Ячейка на листе','node-cell');
+      caption(panel,t('cell'),'node-cell');
       const picker=control('select',{id:'node-cell'},panel);
-      if (!address) control('option',{value:'',disabled:true},picker,'Вне сетки');
+      if (!address) control('option',{value:'',disabled:true},picker,t('offGrid'));
       for (const y of ROWS) for (const x of COLS) {
         const name=gridAddress([x,y]);
         control('option',{value:name,disabled:name!==address&&!cellFree([x,y],n.id)},picker,name);
@@ -1143,55 +1193,55 @@ function renderProperties() {
         if (cell && cellFree(cell,n.id)) change(()=>{[n.x,n.y]=cell;},{movedBlocks:[n.id]});
       });
     } else if (address) control('div',{className:'address'},panel,address);
-    caption(panel,'Текст блока','node-value');
+    caption(panel,t('blockText'),'node-value');
     const input=control('textarea',{id:'node-value',maxLength:160,spellcheck:false},panel);
     updateText(input,n,'text');
     const rows=labelLines(n);
-    hint(panel,rows.at(-1).endsWith('…')?'Сократи текст, чтобы он полностью поместился в блоке.':'Для второй строки нажми Enter.');
-    caption(panel,'Форма','node-type');
+    hint(panel,rows.at(-1).endsWith('…')?t('textLong'):t('newLine'));
+    caption(panel,t('shape'),'node-type');
     const type=control('select',{id:'node-type'},panel);
     for (const [key,item] of Object.entries(TYPES)) control('option',{value:key},type,item.name);
     type.value=n.type;
     type.addEventListener('change',()=>change(()=>{n.type=type.value;},{checkRoutes:true}));
-    uiButton(panel,'Соединить с…',()=>begin(n.id,'bottom'),'btn full');
-    uiButton(panel,'Копировать блок',copyBlocks,'btn full');
-    if (clipboard) uiButton(panel,'Вставить блоки',pasteBlocks,'btn full');
-    uiButton(panel,'Удалить блок',remove,'btn full delete');
+    uiButton(panel,t('connectTo'),()=>begin(n.id,'bottom'),'btn full');
+    uiButton(panel,t('copyBlock'),copyBlocks,'btn full');
+    if (clipboard) uiButton(panel,t('pasteBlocks'),pasteBlocks,'btn full');
+    uiButton(panel,t('removeBlock'),remove,'btn full delete');
     return;
   }
   if (e) {
-    $('inspector-title').textContent='Соединение';
-    caption(panel,'Подпись','edge-value');
-    const input=control('input',{id:'edge-value',type:'text',maxLength:24,placeholder:'Например, Да'},panel);
+    $('inspector-title').textContent=t('edge');
+    caption(panel,t('label'),'edge-value');
+    const input=control('input',{id:'edge-value',type:'text',maxLength:24,placeholder:t('labelExample')},panel);
     updateText(input,e,'label');
     if (state.side&&node(e.from)?.type==='condition') {
-      caption(panel,'Выход из ромба','edge-port');
+      caption(panel,t('decisionPort'),'edge-port');
       const port=control('select',{id:'edge-port'},panel);
-      for (const [k,label] of [['bottom','Снизу'],['left','Слева'],['right','Справа']]) control('option',{value:k},port,label);
+      for (const [k,label] of [['bottom',t('bottom')],['left',t('left')],['right',t('right')]]) control('option',{value:k},port,label);
       port.value=e.port;
       port.addEventListener('change',()=>change(()=>{e.port=port.value;},{checkRoutes:true}));
     }
     const labelChoices=control('div',{className:'arrow-options'},panel);
-    for (const label of ['Да','Нет','Без подписи']) uiButton(labelChoices,label,()=>{
-      change(()=>{e.label=label==='Без подписи'?'':label;});
+    for (const label of [t('yes'),t('no'),t('noLabel')]) uiButton(labelChoices,label,()=>{
+      change(()=>{e.label=label===t('noLabel')?'':label;});
     });
-    hint(panel,'Перетаскивай квадратные маркеры, чтобы двигать участки линии.');
-    uiButton(panel,'Добавить изгиб',()=>{mode='bend';notice='';redraw();},'btn full');
-    uiButton(panel,'Переложить линию',()=>begin(e.from,e.port,e),'btn full');
-    if (e.points.length) uiButton(panel,'Автоматический маршрут',()=>change(()=>{
+    hint(panel,t('dragHandles'));
+    uiButton(panel,t('addBend'),()=>{mode='bend';notice='';redraw();},'btn full');
+    uiButton(panel,t('reroute'),()=>begin(e.from,e.port,e),'btn full');
+    if (e.points.length) uiButton(panel,t('automatic'),()=>change(()=>{
       e.points=[]; e.segmentRoute=false;
     },{checkRoutes:true}),'btn full');
-    uiButton(panel,'Удалить линию',remove,'btn full delete');
-    hint(panel,'Наконечник появляется, если хотя бы один участок идёт влево или вверх.');
+    uiButton(panel,t('deleteLine'),remove,'btn full delete');
+    hint(panel,t('tipHint'));
     return;
   }
   if (mode==='link') {
-    $('inspector-title').textContent='Начало линии';
-    hint(panel,'Выбери выход блока. Круглые точки показывают, откуда можно начать линию.');
+    $('inspector-title').textContent=t('startLine');
+    hint(panel,t('portHint'));
     return;
   }
-  if (clipboard) uiButton(panel,'Вставить блоки',pasteBlocks,'btn full');
-  caption(panel,'Название листа','sheet-name');
+  if (clipboard) uiButton(panel,t('pasteBlocks'),pasteBlocks,'btn full');
+  caption(panel,t('sheetName'),'sheet-name');
   const name=control('input',{id:'sheet-name',type:'text',value:activeSheet().name,maxLength:48},panel);
   name.addEventListener('change',()=>{
     renameSheet(name.value);
@@ -1200,9 +1250,9 @@ function renderProperties() {
   if (project.sheets.length>1) {
     const index=project.sheets.findIndex(sheet=>sheet.id===project.active);
     const order=control('div',{className:'sheet-order'},panel);
-    uiButton(order,'← Раньше',()=>reorderSheet(project.active,-1)).disabled=index===0;
-    uiButton(order,'Позже →',()=>reorderSheet(project.active,1)).disabled=index===project.sheets.length-1;
-    uiButton(panel,'Удалить лист',removeSheet,'btn full delete');
+    uiButton(order,t('earlier'),()=>reorderSheet(project.active,-1)).disabled=index===0;
+    uiButton(order,t('later'),()=>reorderSheet(project.active,1)).disabled=index===project.sheets.length-1;
+    uiButton(panel,t('deleteSheet'),removeSheet,'btn full delete');
   }
   const form=control('form',{className:'grid-controls'},panel);
   function dimension(label,id,value,max) {
@@ -1210,20 +1260,20 @@ function renderProperties() {
     caption(field,label,id);
     return control('input',{id,type:'number',min:1,max,step:1,value,required:true},field);
   }
-  const columns=dimension('Столбцы','grid-columns',state.columns,MAX_COLS);
-  const rows=dimension('Строки','grid-rows',state.rows,MAX_ROWS);
-  control('button',{className:'btn',type:'submit'},form,'Применить размер');
+  const columns=dimension(t('columns'),'grid-columns',state.columns,MAX_COLS);
+  const rows=dimension(t('rows'),'grid-rows',state.rows,MAX_ROWS);
+  control('button',{className:'btn',type:'submit'},form,t('applySize'));
   form.addEventListener('submit',event=>{
     event.preventDefault();
     resizeGrid(columns.valueAsNumber,rows.valueAsNumber);
   });
-  option(panel,'Буквы и номера на листе',state.grid,checked=>{state.grid=checked;});
-  option(panel,'Строгая привязка к сетке',state.snap,checked=>{state.snap=checked;});
-  const align=uiButton(panel,'Выровнять все блоки',alignBlocks,'btn full');
+  option(panel,t('addressGrid'),state.grid,checked=>{state.grid=checked;});
+  option(panel,t('snap'),state.snap,checked=>{state.snap=checked;});
+  const align=uiButton(panel,t('align'),alignBlocks,'btn full');
   align.disabled=!state.nodes.length;
-  hint(panel,'В режиме строгой привязки центр блока встаёт в ячейку. В каждой ячейке помещается один блок.');
-  option(panel,'Боковые выходы из ромба',state.side,checked=>{state.side=checked;},{checkRoutes:true});
-  hint(panel,'У остальных блоков выход снизу. Линия входит в следующий блок сверху. Наконечник нужен при движении влево или вверх.');
+  hint(panel,t('snapHint'));
+  option(panel,t('sidePorts'),state.side,checked=>{state.side=checked;},{checkRoutes:true});
+  hint(panel,t('portRules'));
 }
 
 function stopRoute() {route=null; hover=null; mode='select';}
@@ -1254,16 +1304,16 @@ function updateStatus() {
   for (const key of ['print','svg-export']) $(key).disabled=!state.nodes.length||conflicts.size>0||crossed;
   const crowded=state.nodes.some((a,i)=>state.nodes.slice(i+1).some(b=>
     Math.abs(a.x-b.x)<(blockWidth(a)+blockWidth(b))/2&&Math.abs(a.y-b.y)<blockHeight()));
-  const message=storageNotice ? [notice,storageNotice].filter(Boolean).join(' ') : notice || (route?'Щёлкни по листу для поворота, по блоку или линии — для завершения.':
-    mode==='link'?'Выбери точку выхода или щёлкни по блоку, чтобы начать снизу.':
-    mode==='bend'?'Щёлкни по участку стрелки или потяни его, чтобы добавить изгиб.':
-    drag?.blocked?`Ячейка ${gridAddress(drag.cell)} занята.`:
-    drag?.cell?`Ячейка ${gridAddress(drag.cell)}`:
-    crowded?'Блоки перекрываются. Раздвинь их, чтобы сохранить читаемость.':
-    conflicts.size?'Линии пересекаются. Разведи их, чтобы сохранить SVG или PDF.':
-    crossed?'Линия проходит через блок. Выбери линию и нажми «Переложить линию».':
-    current?(needsTip(current)?'Есть ход влево или вверх. Наконечник добавлен.':'Все участки идут вниз или вправо. Наконечник не нужен.'):
-    `Блоков: ${state.nodes.length} · Линий: ${state.edges.length} · A4`);
+  const message=storageNotice ? [notice,storageNotice].filter(Boolean).join(' ') : notice || (route?t('pathHint'):
+    mode==='link'?t('exitHint'):
+    mode==='bend'?t('segmentHint'):
+    drag?.blocked?t('busyCell',{cell:gridAddress(drag.cell)}):
+    drag?.cell?t('cellAt',{cell:gridAddress(drag.cell)}):
+    crowded?t('overlap'):
+    conflicts.size?t('crossings'):
+    crossed?t('blockCrossing'):
+    current?(needsTip(current)?t('arrowTip'):t('noTip')):
+    t('blockCount',{n:state.nodes.length})+' · '+t('lineCount',{n:state.edges.length})+' · A4');
   $('status').textContent=message;
   $('status').classList.toggle('warn',!notice&&mode==='select'&&(drag?.blocked||crowded||crossed||conflicts.size>0));
 }
@@ -1293,7 +1343,7 @@ function copyBlocks() {
   if (!ids.length) return false;
   clipboard={nodes:ids.map(key=>copy(node(key))),edges:copy(internalEdges(ids)),
     pitchX:grid.pitchX,pitchY:grid.pitchY};
-  notice='Скопировано блоков: '+ids.length; redraw();
+  notice=t('copied',{count:ids.length}); redraw();
   return true;
 }
 function placementFree(moved,ignored=new Set()) {
@@ -1309,7 +1359,7 @@ function remapWaypoints(e,transform) {
 function pasteBlocks() {
   if (mode!=='select'||!clipboard) return false;
   const {nodes,edges,pitchX,pitchY}=clipboard;
-  if (nodes.length+state.nodes.length>250 || edges.length+state.edges.length>500) {showMacNotice('Достигнут предел объектов на листе.');return true;}
+  if (nodes.length+state.nodes.length>250 || edges.length+state.edges.length>500) {showMacNotice(t('objectLimit'));return true;}
   const anchor=nodes[0], kx=state.snap?grid.pitchX/pitchX:1, ky=state.snap?grid.pitchY/pitchY:1;
   const translate=([x,y],p)=>[p[0]+(x-anchor.x)*kx,p[1]+(y-anchor.y)*ky];
   const wanted=[anchor.x+(state.snap?grid.pitchX:28),anchor.y+(state.snap?grid.pitchY:28)];
@@ -1331,7 +1381,7 @@ function pasteBlocks() {
     change(()=>{state.nodes.push(...placed); state.edges.push(...copied); selectBlocks(placed.map(n=>n.id));});
     return true;
   }
-  notice='Для вставки группы нужно больше свободного места на листе.'; updateStatus();
+  notice=t('pasteSpace'); updateStatus();
   return true;
 }
 function selectionCommand(action) {
@@ -1376,13 +1426,13 @@ function applyPositions(moves) {
 }
 function alignBlocks() {
   if (state.nodes.length>CELLS.length) {
-    notice=`В сетке ${CELLS.length} ячеек. Чтобы выровнять схему, оставь не больше ${CELLS.length} блоков.`;
+    notice=t('alignLimit',{cells:CELLS.length});
     updateStatus(); return;
   }
   const moves=distributeBlocks(CELLS,new Map(state.nodes.map(n=>[n.id,[n.x,n.y]])));
   const changed=!state.nodes.every(n=>eq([n.x,n.y],moves.get(n.id)));
   if (changed&&!change(()=>applyPositions(moves),{movedBlocks:state.nodes.map(n=>n.id)})) return;
-  notice='Блоки выровнены по сетке.'; updateStatus();
+  notice=t('aligned'); updateStatus();
 }
 function gridShift(axis,newCount,coordinate) {
   if (axis.length<=newCount||!state.nodes.length) return 0;
@@ -1395,7 +1445,7 @@ function resizeGrid(columns,rows) {
       !Number.isInteger(rows)||rows<1||rows>MAX_ROWS) return;
   if (columns===state.columns&&rows===state.rows) return;
   if (columns*rows<state.nodes.length) {
-    notice=`В сетке ${columns*rows} ячеек, а на листе ${state.nodes.length} блоков. Увеличь число строк или столбцов.`;
+    notice=t('gridCapacity',{cells:columns*rows,nodes:state.nodes.length});
     updateStatus(); return;
   }
   const next=makeGrid({columns,rows});
@@ -1417,13 +1467,13 @@ function resizeGrid(columns,rows) {
   },{movedBlocks:state.nodes.map(n=>n.id)});
 }
 function add(type) {
-  if (state.nodes.length >= 250) {showMacNotice('Достигнут предел объектов на листе.');return;}
+  if (state.nodes.length >= 250) {showMacNotice(t('objectLimit'));return;}
   const before=selection?.kind==='node'&&node(selection.id);
   const preferred=before?[before.x,before.y+grid.pitchY]:CELLS[0];
   const positions=state.snap?[nearestCell(preferred),...CELLS]:[preferred,...CELLS];
   const free=positions.find(p=>p[1]<=H-34&&cellFree(p));
   if (!free&&state.snap) {
-    notice='Нет свободной ячейки. Освободи место или отключи строгую привязку.';
+    notice=t('noCell');
     updateStatus(); return;
   }
   const [x,y]=free||preferred;
@@ -1472,12 +1522,12 @@ function hit(event,p) {
 }
 function finish(target) {
   const old=route.existing;
-  if (!old && state.edges.length>=500) {showMacNotice('Достигнут предел объектов на листе.');return;}
+  if (!old && state.edges.length>=500) {showMacNotice(t('objectLimit'));return;}
   const joined=target.join;
   const n=node(route.from);
   if (!target.node&&!joined) return;
   const label=old?.label??(n.type==='condition'?
-    (state.edges.some(e=>e.from===n.id&&e.label==='Да')?'Нет':'Да'):'');
+    (state.edges.some(e=>e.from===n.id&&e.label===t('yes'))?t('no'):t('yes')):'');
   const join=joined?{id:joined.id,segment:joined.segment,t:joined.t,anchor:joined.point}:null;
   const data={id:old?.id||id(),from:route.from,port:route.port,to:target.node?.id??null,points:route.points.slice(),label,join,segmentRoute:false};
   change(()=>{
@@ -1684,7 +1734,7 @@ function syncSheetViews() {
   for (const [index,sheet] of project.sheets.entries()) {
     const active=sheet.id===project.active;
     const thumb=control('button',{type:'button',className:`thumbnail${active?' active':''}`,draggable:true,
-      title:`${sheet.name} · перетащи, чтобы изменить порядок`},thumbs);
+      title:t('thumbDrag',{name:sheet.name})},thumbs);
     thumb.dataset.sheet=sheet.id;
     thumb.setAttribute('aria-current',String(active));
     thumb.append(sheetPreview(sheet,'thumb'));
@@ -1714,7 +1764,7 @@ function syncSheetViews() {
     const card=control('section',{className:`sheet-card ${active?'active':'inactive'}`},cards);
     card.dataset.sheet=sheet.id;
     const grip=control('button',{type:'button',className:'sheet-grip',
-      title:`${sheet.name} · перетащи в ячейку`},card,sheet.name);
+      title:t('sheetDrag',{name:sheet.name})},card,sheet.name);
     grip.addEventListener('pointerdown',event=>startSheetMove(event,sheet,card));
     grip.addEventListener('click',()=>activateSheet(sheet.id,false));
     card.append(active?board:sheetPreview(sheet,'paper'));
@@ -1733,7 +1783,7 @@ let saveRevision = 0, pendingSave = null;
 
 function parseProject(raw) {
   if (typeof raw !== 'string' || new Blob([raw]).size > MAX_PROJECT_BYTES)
-    throw new Error('Файл проекта слишком большой.');
+    throw new Error(t('sizeError'));
   return normalizedProject(JSON.parse(raw));
 }
 function load() {
@@ -1750,22 +1800,22 @@ function load() {
       if (backup === null) continue;
       try {
         const recovered = parseProject(backup);
-        startupNotice = 'Восстановлена резервная копия.';
+        startupNotice = t('recovered');
         return recovered;
       } catch { /* Try the next generation. */ }
     }
     if (!corruptPrimary) return newProject(example('main'));
-    throw new Error('Автосохранение повреждено.');
+    throw new Error(t('damaged'));
   } catch (error) {
     storageLocked = true;
-    storageNotice = 'Автосохранение приостановлено. Сохраните проект в отдельный файл.';
+    storageNotice = t('paused');
     startupNotice = error.message;
     return newProject(empty());
   }
 }
 function writeBrowserDraft(raw) {
   if (localStorage.getItem(STORE) !== previousRaw)
-    throw new Error('Проект изменён в другом окне. Сохраните свою копию.');
+    throw new Error(t('conflict'));
   if (raw === previousRaw) return;
   if (corruptPrimary) {
     localStorage.setItem(STORE+'.damaged.'+id(),previousRaw);
@@ -1781,11 +1831,11 @@ function writeBrowserDraft(raw) {
 function draftForExit() {
   if (storageLocked || !dirty) return null;
   const data = JSON.stringify(project);
-  if (new Blob([data]).size > MAX_PROJECT_BYTES) throw new Error('Файл проекта слишком большой.');
+  if (new Blob([data]).size > MAX_PROJECT_BYTES) throw new Error(t('sizeError'));
   return {data, damaged:corruptPrimary};
 }
 function saveError(error) {
-  storageNotice = 'Не удалось сохранить проект.' + ' ' + (error.message || String(error));
+  storageNotice = t('saveError') + ' ' + (error.message || String(error));
   updateStatus();
 }
 function flushSave() {
@@ -1882,7 +1932,7 @@ function moveGroup(dx,dy) {
   }
   const moved=drag.nodes.map(([n,x,y])=>({...n,x:x+dx,y:y+dy}));
   if (allGrid&&(moved.some(n=>!gridAddress([n.x,n.y]))||!placementFree(moved,drag.members))) {
-    notice='Группа не помещается в эти ячейки.'; updateStatus(); return;
+    notice=t('groupBlocked'); updateStatus(); return;
   }
   if (!drag.changed) {
     if (!dx&&!dy) return;
@@ -1905,7 +1955,7 @@ function lineDragPath(drag,offset) {
 function applyLineDrag(points) {
   const interior=points.slice(1,-1);
   if (interior.length>MAX_ROUTE_POINTS) {
-    notice='Достигнут предел изгибов этой линии.'; return;
+    notice=t('bendLimit'); return;
   }
   if (!drag.changed) {
     remember(); drag.changed=true;
@@ -1950,7 +2000,7 @@ $('board').addEventListener('pointerdown',event=>{
     if (!hit||hit.dist>12) return;
     const [a,b]=points.slice(hit.segment,hit.segment+2);
     if (Math.hypot(a[0]-b[0],a[1]-b[1])<16) {
-      notice='Выбери более длинный участок для изгиба.'; updateStatus(); return;
+      notice=t('longerSegment'); updateStatus(); return;
     }
     const along=a[0]===b[0]?1:0;
     notice='';
@@ -2021,10 +2071,10 @@ function stopDrag(event) {
     const problem=event.type==='pointercancel'?null:repairMovedRoutes(moved,drag.beforeIssues);
     if (!problem||problem.issues.length) {
       setModel(drag.beforeMove); save=false;
-      if (problem) routeMessage='Здесь стрелки пересекаются или проходят через блок. Блоки возвращены на прежние места.';
+      if (problem) routeMessage=t('moveFailed');
     } else {
       remember(drag.beforeMove);
-      if (problem.rerouted) routeMessage='Маршруты перестроены с учётом новых позиций блоков.';
+      if (problem.rerouted) routeMessage=t('rerouted');
     }
   }
   if (bending) stopRoute();
@@ -2033,7 +2083,7 @@ function stopDrag(event) {
   if (save) saveLocal();
   if (changed||bending||marquee) renderProperties();
   if (routeMessage) notice=routeMessage;
-  else if (blocked) notice=`Ячейка ${blocked} занята. Блок остался в последней свободной позиции.`;
+  else if (blocked) notice=t('cellLastFree',{cell:blocked});
   drawBoard(); updateStatus();
 }
 $('board').addEventListener('pointerup',stopDrag);
@@ -2063,20 +2113,20 @@ function download(type,contents,name) {
 function printSheet() {
   if (native) {platform.reportAction('print', svgContent()); return;}
   $('print-frame')?.remove();
-  const frame=control('iframe',{id:'print-frame',title:'Лист для печати'},document.body);
+  const frame=control('iframe',{id:'print-frame',title:t('printSheet')},document.body);
   frame.addEventListener('load',()=>{
     frame.contentWindow.focus(); frame.contentWindow.print();
   },{once:true});
-  frame.srcdoc='<!doctype html><html lang="ru"><meta charset="utf-8"><title>Блок-схема</title>'
+  frame.srcdoc=`<!doctype html><html lang="${language()}"><meta charset="utf-8"><title>${t('flowchart')}</title>`
     +'<style>@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0}svg{display:block;width:210mm;height:296mm}</style>'
     +svgContent()+'</html>';
 }
 function openProjectText(contents) {
   try {
     replaceProject(parseProject(contents));
-    notice=routeConflicts().size?'Проект открыт. Разведи отмеченные линии, чтобы сохранить SVG или PDF.':'Проект открыт.';
+    notice=routeConflicts().size?t('openedConflicts'):t('opened');
   } catch (error) {
-    notice=error instanceof SyntaxError?'В файле нет проекта редактора.':error.message;
+    notice=error instanceof SyntaxError?t('invalidFile'):error.message;
   }
   updateStatus();
 }
@@ -2091,10 +2141,10 @@ $('file').onchange=async()=>{
   const file=$('file').files[0]; $('file').value='';
   if (!file) return;
   try {
-    if (file.size>MAX_PROJECT_BYTES) throw new Error('Файл проекта слишком большой.');
+    if (file.size>MAX_PROJECT_BYTES) throw new Error(t('sizeError'));
     openProjectText(await file.text());
   } catch (error) {
-    notice=error instanceof SyntaxError?'В файле нет проекта редактора.':error.message; updateStatus();
+    notice=error instanceof SyntaxError?t('invalidFile'):error.message; updateStatus();
   }
 };
 
@@ -2104,7 +2154,9 @@ for (const [key,value] of Object.entries(TYPES)) {
   const g=el('g',{},icon);
   figure(g,key);
   for (const item of g.children) {item.setAttribute('fill','white');item.setAttribute('stroke','#16567d');item.setAttribute('stroke-width','6');}
-  button.append(value.name);
+  const label=document.createElement('span');
+  label.dataset.i18n={terminal:'terminator',action:'process',condition:'decision',io:'io',call:'predefined',connector:'connector'}[key];
+  button.append(label);
 }
 $('connect').onclick=toggleMode;
 $('new').onclick=()=>replace(empty());
@@ -2120,8 +2172,8 @@ $('toggle-pages').onclick=()=>{
 };
 $('larger').onclick=()=>zoomAt(scale*1.2);
 $('smaller').onclick=()=>zoomAt(scale/1.2);
-$('save').onclick=()=>download('application/json',JSON.stringify(project,null,2),'Блок-схемы.json');
-$('svg-export').onclick=()=>download('image/svg+xml;charset=utf-8',svgContent(),'Блок-схема.svg');
+$('save').onclick=()=>download('application/json',JSON.stringify(project,null,2),t('jsonName'));
+$('svg-export').onclick=()=>download('image/svg+xml;charset=utf-8',svgContent(),t('svgName'));
 $('print').onclick=printSheet;
 $('open').onclick=()=>{if (platform.desktop) platform.reportAction('openProject'); else $('file').click();};
 document.addEventListener('keydown',event=>{
@@ -2170,7 +2222,9 @@ viewport.addEventListener('wheel',event=>{
   } else panWorkspace(-x*event.deltaX,-y*event.deltaY);
 },{passive:false});
 new ResizeObserver(()=>{if(fitted) fit();}).observe(viewport);
-fit(); redraw();
+$('language').addEventListener('change',event=>setLanguage(event.target.value));
+window.addEventListener('languagechange',()=>{if(languageChoice==='system')setLanguage('system');});
+translateControls(); fit(); redraw();
 </script>
 </body>
 </html>

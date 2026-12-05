@@ -57,7 +57,7 @@ function drawEdge(parent,e,points,interactive=true,conflicting=false,marker='arr
   const d=dPath(points), selected=interactive&&selection?.kind==='edge'&&selection.id===e.id;
   el('path',{d,class:`edge${selected?' selection':''}${conflicting?' conflicting':''}`,...(needsTip(points)?{'marker-end':`url(#${marker})`}:{})},parent);
   if (interactive) {
-    el('path',{d,class:'edge-hit','data-edge':e.id,tabindex:0,role:'button','aria-label':e.label?'Линия: '+e.label:'Линия'},parent);
+    el('path',{d,class:'edge-hit','data-edge':e.id,tabindex:0,role:'button','aria-label':e.label?t('lineLabel',{label:e.label}):t('line')},parent);
   }
   if (!e.label) return;
   const bend=points.length>2&&points[0][0]===points[1][0]&&Math.abs(points[1][1]-points[0][1])<24&&
@@ -110,7 +110,7 @@ function drawOverlay(cache=paths()) {
       const vertical=a[0]===b[0];
       const handle=el('rect',{x:(a[0]+b[0]-size)/2,y:(a[1]+b[1]-size)/2,
         width:size,height:size,rx:3,class:`line-handle${vertical?' vertical':''}`,'data-segment':i-1},$('overlay'));
-      el('title',{},handle).textContent=vertical?'Перетащить влево или вправо':'Перетащить вверх или вниз';
+      el('title',{},handle).textContent=vertical?t('dragX'):t('dragY');
     }
     return;
   }

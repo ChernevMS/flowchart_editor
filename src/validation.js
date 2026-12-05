@@ -1,16 +1,16 @@
 function normalized(data) {
   if (data?.version !== 1 || !Array.isArray(data.nodes) || !Array.isArray(data.edges) ||
-    data.nodes.length > 250 || data.edges.length > 500) throw new Error('Файл не похож на проект редактора.');
+    data.nodes.length > 250 || data.edges.length > 500) throw new Error(t('invalidProject'));
   const validId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(id);
   const number = (v, max) => Number.isFinite(v) && v >= 0 && v <= max;
   for (const [key,max] of [['columns',MAX_COLS],['rows',MAX_ROWS]])
-    if (data[key]!==undefined && (!Number.isInteger(data[key])||data[key]<1||data[key]>max)) throw new Error('Недопустимый размер сетки.');
-  for (const key of ['grid','snap','side']) if (data[key]!==undefined && typeof data[key]!=='boolean') throw new Error('Некорректные параметры листа.');
+    if (data[key]!==undefined && (!Number.isInteger(data[key])||data[key]<1||data[key]>max)) throw new Error(t('badGrid'));
+  for (const key of ['grid','snap','side']) if (data[key]!==undefined && typeof data[key]!=='boolean') throw new Error(t('badSettings'));
   const ids = new Set(), edgeIds = new Set();
   const nodes = data.nodes.map(n => {
     if (!n || !validId(n.id) || ids.has(n.id) || !Object.prototype.hasOwnProperty.call(TYPES,n.type) ||
       typeof n.type !== 'string' || typeof n.text !== 'string' || n.text.length > 160 || !number(n.x,W) || !number(n.y,H))
-      throw new Error('В проекте есть некорректный блок.');
+      throw new Error(t('badBlock'));
     ids.add(n.id);
     return {id:n.id,type:n.type,text:n.text, x:limit(n.x,90,W-90), y:limit(n.y,47,H-34)};
   });
@@ -20,7 +20,7 @@ function normalized(data) {
       !e.points.every(p => Array.isArray(p) && p.length===2 && number(p[0],W) && number(p[1],H)) ||
       (e.join ? !edgeIds.has(e.join.id) || !number(e.join.t,1) || !Number.isInteger(e.join.segment) || e.join.segment < 0
         || (e.join.anchor !== undefined && (!Array.isArray(e.join.anchor) || e.join.anchor.length!==2 || !number(e.join.anchor[0],W) || !number(e.join.anchor[1],H)))
-        : !ids.has(e.to))) throw new Error('В проекте есть некорректное соединение.');
+        : !ids.has(e.to))) throw new Error(t('badEdge'));
     edgeIds.add(e.id);
     // Previous templates stored the left return at a fixed page-wide distance.
     const oldLoop=e.join?.id==='bc'&&!e.segmentRoute&&(
@@ -47,14 +47,14 @@ function normalized(data) {
 function normalizedProject(data) {
   if (data?.version!==2) return newProject(normalized(data));
   if (!Array.isArray(data.sheets)||!data.sheets.length||data.sheets.length>MAX_SHEETS)
-    throw new Error('В проекте некорректный список листов.');
+    throw new Error(t('badSheets'));
   const ids=new Set(), occupied=new Set();
   const sheets=data.sheets.map((sheet,i)=>{
     if (typeof sheet?.id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(sheet.id)||ids.has(sheet.id))
-      throw new Error('В проекте есть некорректный лист.');
+      throw new Error(t('badSheet'));
     ids.add(sheet.id);
     const name=typeof sheet.name==='string'?sheet.name.trim().slice(0,48):'';
-    return {id:sheet.id,name:name||`Лист ${i+1}`,col:sheet.col,row:sheet.row,model:normalized(sheet.model)};
+    return {id:sheet.id,name:name||t('sheetNumber',{number:i+1}),col:sheet.col,row:sheet.row,model:normalized(sheet.model)};
   });
   const active=ids.has(data.active)?data.active:sheets[0].id;
   for (const sheet of sheets) {

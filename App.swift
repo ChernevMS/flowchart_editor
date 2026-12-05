@@ -7,6 +7,25 @@ let appName = "Flowchart Editor"
 let bridgeName = "flowchart"
 let maxProjectSize = 8 * 1024 * 1024
 
+private let dictionaries: [String: [String: Any]] = {
+    var result: [String: [String: Any]] = [:]
+    for lang in ["en", "ru"] {
+        guard let url = Bundle.main.url(forResource: lang, withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let strings = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            fatalError("Missing bundled language: " + lang)
+        }
+        result[lang] = strings
+    }
+    return result
+}()
+private let systemLanguage = Locale.preferredLanguages.first?.hasPrefix("ru") == true ? "ru" : "en"
+private var languageChoice = UserDefaults.standard.string(forKey: "FlowchartLanguage") ?? "system"
+func tr(_ key: String) -> String {
+    let lang = languageChoice == "system" ? systemLanguage : languageChoice
+    return (dictionaries[lang]?[key] ?? dictionaries["en"]?[key]) as? String ?? key
+}
+
 final class MessageBridge: NSObject, WKScriptMessageHandlerWithReply {
     var receive: ((WKScriptMessage) throws -> Void)?
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
@@ -56,6 +75,17 @@ final class PrintableSheet: NSObject, WKNavigationDelegate {
 final class AppearanceWebView: WKWebView {
     var didChangeAppearance: ((NSAppearance) -> Void)?
 
+    override func magnify(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        let y = isFlipped ? p.y : bounds.height - p.y
+        callAsyncJavaScript("""
+            const viewport = document.getElementById('viewport');
+            const box = viewport.getBoundingClientRect();
+            if (x >= box.left && x < box.right && y >= box.top && y < box.bottom)
+              zoomAt(scale * factor, [x - box.left, y - box.top]);
+            """, arguments: ["x":p.x,"y":y,"factor":1 + event.magnification], in: nil, in: .page)
+    }
+
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         didChangeAppearance?(effectiveAppearance)
@@ -94,6 +124,8 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         let encoded = (try! JSONSerialization.data(withJSONObject: snapshot)).base64EncodedString()
         let javascript = """
         window.flowchartHost = Object.freeze({
+          language: '\(["en","ru"].contains(languageChoice) ? languageChoice : "system")',
+          systemLanguage: '\(systemLanguage)',
           draft: JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('\(encoded)'), c => c.charCodeAt(0)))),
           send(action, data = '') {
             return window.webkit.messageHandlers.\(bridgeName).postMessage({action, data});
@@ -178,6 +210,11 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
               let action = body["action"], let data = body["data"], data.utf8.count <= maxProjectSize * 2 else { throw EditorError.invalidMessage }
         switch action {
         case "autosave", "recoverDraft": try drafts.save(data, damaged: action == "recoverDraft")
+        case "language":
+            guard ["ru","en","system"].contains(data) else { throw EditorError.invalidMessage }
+            languageChoice = data
+            UserDefaults.standard.set(data, forKey: "FlowchartLanguage")
+            configureMenu()
         case "openProject": openProject()
         case "saveProject": chooseDestination(data, ext: "json", contentType: .json)
         case "saveSVG": chooseDestination(data, ext: "svg", contentType: .svg)
@@ -201,8 +238,8 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
                 sender.reply(toApplicationShouldTerminate: true)
             } catch {
                 let alert = NSAlert(error: error)
-                alert.addButton(withTitle: "Отмена")
-                alert.addButton(withTitle: "Выйти без сохранения")
+                alert.addButton(withTitle: tr("cancel"))
+                alert.addButton(withTitle: tr("quitUnsaved"))
                 sender.reply(toApplicationShouldTerminate: alert.runModal() == .alertSecondButtonReturn)
             }
         }
@@ -211,7 +248,7 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
 
     private func openProject() {
         let panel = NSOpenPanel()
-        panel.message = "Выбери JSON-файл, сохранённый в редакторе блок-схем."
+        panel.message = tr("chooseProject")
         panel.allowedContentTypes = [.json]
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
@@ -220,21 +257,21 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             do {
                 let contents = try self.readProject(url)
                 self.editor.callAsyncJavaScript("openProjectText(contents)", arguments: ["contents": contents], in: nil, in: .page)
-            } catch { self.showError("Не удалось открыть проект", error) }
+            } catch { self.showError(tr("openError"), error) }
         }
     }
 
     private func chooseDestination(_ text: String, ext: String, contentType: UTType) {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "Блок-схема.\(ext)"
+        panel.nameFieldStringValue = tr("flowchart") + "." + ext
         panel.allowedContentTypes = [contentType]
         panel.canCreateDirectories = true
         panel.beginSheetModal(for: window) { [weak self] response in
             guard response == .OK, let self, let url = panel.url else { return }
             do {
                 try Data(text.utf8).write(to: url, options: .atomic)
-                self.report(ext == "svg" ? "SVG сохранён." : "Проект сохранён.")
-            } catch { self.showError("Не удалось сохранить файл", error) }
+                self.report(ext == "svg" ? tr("svgSaved") : tr("saved"))
+            } catch { self.showError(tr("fileError"), error) }
         }
     }
 
@@ -257,10 +294,10 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
                 guard let operation = document.printOperation(for: info, scalingMode: .pageScaleToFit, autoRotate: false) else {
                     throw EditorError.printPreparation
                 }
-                operation.jobTitle = "Блок-схема"
+                operation.jobTitle = tr("flowchart")
                 operation.showsPrintPanel = true
                 operation.run()
-            } catch { self.showError("Не удалось подготовить лист", error) }
+            } catch { self.showError(tr("printError"), error) }
         }
     }
 
@@ -289,6 +326,11 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         }
     }
 
+    @objc private func selectLanguage(_ sender: NSMenuItem) {
+        guard let value = sender.representedObject as? String else { return }
+        editor.callAsyncJavaScript("setLanguage(value)", arguments: ["value":value], in: nil, in: .page)
+    }
+
     private func configureMenu() {
         let bar = NSMenu()
         func submenu(_ title: String) -> NSMenu {
@@ -306,30 +348,37 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             item.representedObject = id
         }
         let application = submenu(appName)
-        application.addItem(withTitle: "О приложении", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        application.addItem(withTitle: tr("about"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         application.addItem(.separator())
-        application.addItem(withTitle: "Завершить", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        application.addItem(withTitle: tr("quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
-        let file = submenu("Файл")
-        command(file, "Добавить лист", "add-sheet", "n")
-        command(file, "Открыть проект…", "open", "o")
-        command(file, "Сохранить проект…", "save", "s")
-        command(file, "Экспортировать SVG…", "svg-export", "e", modifiers: [.command, .shift])
+        let file = submenu(tr("file"))
+        command(file, tr("addSheet"), "add-sheet", "n")
+        command(file, tr("openMenu"), "open", "o")
+        command(file, tr("saveMenu"), "save", "s")
+        command(file, tr("svgMenu"), "svg-export", "e", modifiers: [.command, .shift])
         file.addItem(.separator())
-        command(file, "Печать / PDF…", "print", "p")
+        command(file, tr("printMenu"), "print", "p")
 
-        let edit = submenu("Правка")
-        edit.addItem(withTitle: "Отменить", action: #selector(undoInEditor), keyEquivalent: "z").target = self
-        let redo = edit.addItem(withTitle: "Вернуть", action: #selector(redoInEditor), keyEquivalent: "z")
+        let edit = submenu(tr("edit"))
+        edit.addItem(withTitle: tr("undo"), action: #selector(undoInEditor), keyEquivalent: "z").target = self
+        let redo = edit.addItem(withTitle: tr("redo"), action: #selector(redoInEditor), keyEquivalent: "z")
         redo.keyEquivalentModifierMask = [.command, .shift]
         redo.target = self
         edit.addItem(.separator())
-        edit.addItem(withTitle: "Вырезать", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        for (title, action, key) in [("Копировать", "copy", "c"), ("Вставить", "paste", "v"),
-                                      ("Выделить всё", "selectAll", "a")] {
+        edit.addItem(withTitle: tr("cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        for (title, action, key) in [(tr("copy"), "copy", "c"), (tr("paste"), "paste", "v"),
+                                      (tr("selectAll"), "selectAll", "a")] {
             let item = edit.addItem(withTitle: title, action: #selector(editSelection(_:)), keyEquivalent: key)
             item.target = self
             item.representedObject = action
+        }
+        let languages = submenu(tr("language"))
+        for (id,title) in [("system",tr("system")),("ru","Русский"),("en","English")] {
+            let item = languages.addItem(withTitle: title, action: #selector(selectLanguage(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = id
+            item.state = id == languageChoice ? .on : .off
         }
         NSApp.mainMenu = bar
     }
@@ -416,10 +465,10 @@ enum EditorError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidMessage: return "Некорректный запрос редактора."
-        case .draftConflict: return "Проект изменён в другом окне. Сохраните свою копию."
-        case .projectTooLarge: return "Файл проекта больше 8 МБ."
-        case .printPreparation: return "Не удалось создать PDF со схемой."
+        case .invalidMessage: return tr("invalidMessage")
+        case .draftConflict: return tr("conflict")
+        case .projectTooLarge: return tr("eightMB")
+        case .printPreparation: return tr("pdfError")
         #if SMOKE_TEST
         case .testFailed: return "Native editor smoke test failed."
         #endif

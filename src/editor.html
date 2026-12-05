@@ -94,6 +94,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
 }
 @media(min-width:651px){html,body{overflow:hidden}}
 .zoom-percent{min-width:4ch;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.language-setting{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:15px;color:var(--muted)}.language-setting select{max-width:65%}
 </style>
 </head>
 <body>
@@ -102,50 +103,50 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
     <div class="logo" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 25 25" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="8" y="1.5" width="9" height="5.8" rx="2.9"/><path d="M12.5 7.3v3m0 0-6 4.2 6 4.2 6-4.2zM12.5 18.7v4m6-8.2h4v7"/></svg></div>
     <h1>Flowchart Editor</h1>
   </div>
-  <nav class="actions" aria-label="Файл">
-    <button class="btn" id="open">Открыть проект</button>
-    <button class="btn" id="save">Сохранить проект</button>
-    <button class="btn" id="svg-export" title="Скачать векторное изображение">SVG</button>
-    <button class="btn primary" id="print">Печать / PDF</button>
-    <input class="visually-hidden" type="file" id="file" accept=".json,application/json" tabindex="-1" aria-label="Файл проекта">
+  <nav class="actions" aria-label="" data-i18n-aria-label="file">
+    <button class="btn" id="open"><span data-i18n="open"></span></button>
+    <button class="btn" id="save"><span data-i18n="save"></span></button>
+    <button class="btn" id="svg-export" title="" data-i18n-title="svgHint">SVG</button>
+    <button class="btn primary" id="print"><span data-i18n="print"></span></button>
+    <input class="visually-hidden" type="file" id="file" accept=".json,application/json" tabindex="-1" aria-label="" data-i18n-aria-label="projectFile">
   </nav>
 </header>
 <main class="workspace">
-  <aside class="sidebar pages" id="pages-panel" aria-label="Миниатюры листов">
+  <aside class="sidebar pages" id="pages-panel" aria-label="" data-i18n-aria-label="thumbnails">
     <div class="pages-heading">
-      <h2 class="section">Листы</h2>
-      <button class="btn" id="add-sheet" aria-label="Добавить лист" title="Добавить лист">＋</button>
+      <h2 class="section"><span data-i18n="sheets"></span></h2>
+      <button class="btn" id="add-sheet" aria-label="" data-i18n-aria-label="addSheet" title="" data-i18n-title="addSheet">＋</button>
     </div>
     <div id="sheet-list" class="page-list"></div>
   </aside>
   <aside class="sidebar palette">
-    <h2 class="section">Добавить блок</h2>
+    <h2 class="section"><span data-i18n="addBlock"></span></h2>
     <div class="shape-list" id="palette"></div>
     <hr>
-    <button id="connect" class="btn full link-mode" aria-pressed="false">↳ Соединить</button>
-    <button id="new" class="btn full">Очистить лист</button>
-    <p class="hint"><strong>Двойной щелчок</strong> открывает редактирование текста блока.</p>
-    <details class="hint"><summary class="help-summary">Горячие клавиши</summary>Shift + щелчок или рамка — выделить несколько<br>⌘ / Ctrl + C, V — копировать и вставить<br>D — соединить<br>Esc — отменить прокладку<br>Delete — удалить<br>⌘ / Ctrl + Z — отменить<br>⌘ / Ctrl + Shift + Z — вернуть</details>
+    <button id="connect" class="btn full link-mode" aria-pressed="false"><span data-i18n="connect"></span></button>
+    <button id="new" class="btn full"><span data-i18n="clear"></span></button>
+    <p class="hint"><strong><span data-i18n="doubleClick"></span></strong> <span data-i18n="editHint"></span></p>
+    <details class="hint"><summary class="help-summary"><span data-i18n="shortcuts"></span></summary><span data-i18n="multiKey"></span><br><span data-i18n="copyKey"></span><br><span data-i18n="connectKey"></span><br><span data-i18n="cancelKey"></span><br><span data-i18n="deleteKey"></span><br><span data-i18n="undoKey"></span><br><span data-i18n="redoKey"></span></details>
   </aside>
-  <section class="stage" aria-label="Листы проекта">
+  <section class="stage" aria-label="" data-i18n-aria-label="projectSheets">
     <div class="toolbar">
       <div class="tools">
-        <button class="btn icon" id="undo" aria-label="Отменить" title="Отменить">↶</button>
-        <button class="btn icon" id="redo" aria-label="Вернуть" title="Вернуть">↷</button>
-        <button class="btn icon" id="toggle-pages" aria-label="Миниатюры листов" title="Миниатюры листов" aria-pressed="true" aria-controls="pages-panel">▤</button>
-        <span class="page-name">Лист A4 · книжный</span>
+        <button class="btn icon" id="undo" aria-label="" data-i18n-aria-label="undo" title="" data-i18n-title="undo">↶</button>
+        <button class="btn icon" id="redo" aria-label="" data-i18n-aria-label="redo" title="" data-i18n-title="redo">↷</button>
+        <button class="btn icon" id="toggle-pages" aria-label="" data-i18n-aria-label="thumbnails" title="" data-i18n-title="thumbnails" aria-pressed="true" aria-controls="pages-panel">▤</button>
+        <span class="page-name"><span data-i18n="a4"></span></span>
       </div>
       <div class="zoom">
-        <button class="btn view-toggle" id="fit" title="Уместить активный лист">Весь лист</button>
-        <button class="btn view-toggle" id="fit-all" aria-pressed="false" title="Уместить все листы">Все листы</button>
-        <button class="btn icon" id="smaller" aria-label="Уменьшить">−</button>
-        <span id="zoom-percent" aria-label="Масштаб" class="zoom-percent"></span>
-        <button class="btn icon" id="larger" aria-label="Увеличить">+</button>
+        <button class="btn view-toggle" id="fit" title="" data-i18n-title="fitHint"><span data-i18n="fit"></span></button>
+        <button class="btn view-toggle" id="fit-all" aria-pressed="false" title="" data-i18n-title="fitAllHint"><span data-i18n="fitAll"></span></button>
+        <button class="btn icon" id="smaller" aria-label="" data-i18n-aria-label="zoomOut">−</button>
+        <span id="zoom-percent" aria-label="" data-i18n-aria-label="zoom" class="zoom-percent"></span>
+        <button class="btn icon" id="larger" aria-label="" data-i18n-aria-label="zoomIn">+</button>
       </div>
     </div>
     <div class="viewport" id="viewport">
       <div class="sheet-wrap" id="sheet-wrap">
-        <svg class="sheet" id="board" viewBox="0 0 760 1075" aria-label="Блок-схема" xmlns="http://www.w3.org/2000/svg">
+        <svg class="sheet" id="board" viewBox="0 0 760 1075" aria-label="" data-i18n-aria-label="flowchart" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r=".7" fill="#bacdce"/></pattern>
             <marker id="arrow" markerWidth="8" markerHeight="8" refX="7.5" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#263940"/></marker>
@@ -157,7 +158,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
     <div class="status" id="status" role="status"></div>
   </section>
   <aside class="sidebar inspector">
-    <h2 class="section" id="inspector-title">Лист</h2>
+    <label class="language-setting"><span data-i18n="language"></span>
+      <select id="language"><option value="system" data-i18n="system"></option><option value="ru">Русский</option><option value="en">English</option></select>
+    </label>
+    <h2 class="section" id="inspector-title"><span data-i18n="sheet"></span></h2>
     <div id="properties" class="settings"></div>
   </aside>
 </main>

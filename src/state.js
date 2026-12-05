@@ -28,7 +28,7 @@ function addSheet() {
   if (drag||sheetMove||project.sheets.length>=MAX_SHEETS) return;
   pushHistory({project:copy(project)});
   let number=1;
-  while (project.sheets.some(s=>s.name===`Лист ${number}`)) number++;
+  while (project.sheets.some(s=>s.name===t('sheetNumber',{number}))) number++;
   const {row}=activeSheet();
   const columns=project.sheets.filter(s=>s.row===row).map(s=>s.col);
   let col=Math.max(...columns)+1;
@@ -40,7 +40,7 @@ function addSheet() {
       while (sheetAt(col,row)) col++;
     }
   }
-  const sheet={id:id(),name:`Лист ${number}`,col,row,model:empty()};
+  const sheet={id:id(),name:t('sheetNumber',{number}),col,row,model:empty()};
   project.sheets.push(sheet);
   sortSheets(project.sheets);
   fitted='all';

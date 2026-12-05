@@ -5,7 +5,10 @@ import fs from 'node:fs';
 
 const ctx=vm.createContext({document:{getElementById:()=>null}, Blob});
 const run=s=>vm.runInContext(s,ctx);
-for(const name of ['model','geometry','validation','pathfinding','routing'])
+ctx.native=null;
+ctx.navigator={language:'en-US'};
+ctx.translations=Object.fromEntries(['ru','en'].map(lang=>[lang,JSON.parse(fs.readFileSync(new URL('../locales/'+lang+'.json',import.meta.url)))]));
+for(const name of ['localization','model','geometry','validation','pathfinding','routing'])
   run(fs.readFileSync(new URL('../src/'+name+'.js',import.meta.url),'utf8'));
 test('old single-sheet projects migrate and broken references are rejected',()=>{
   assert.equal(run("normalizedProject(example('main')).version"),2);
