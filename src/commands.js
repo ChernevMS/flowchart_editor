@@ -25,7 +25,7 @@ function updateStatus() {
   });
   const crowded=state.nodes.some((a,i)=>state.nodes.slice(i+1).some(b=>
     Math.abs(a.x-b.x)<(blockWidth(a)+blockWidth(b))/2&&Math.abs(a.y-b.y)<blockHeight()));
-  const message=notice || (route?'Щёлкни по листу для поворота, по блоку или линии — для завершения.':
+  const message=storageNotice ? [notice,storageNotice].filter(Boolean).join(' ') : notice || (route?'Щёлкни по листу для поворота, по блоку или линии — для завершения.':
     mode==='link'?'Выбери точку выхода или щёлкни по блоку, чтобы начать снизу.':
     mode==='bend'?'Щёлкни по участку стрелки или потяни его, чтобы добавить изгиб.':
     drag?.blocked?`Ячейка ${gridAddress(drag.cell)} занята.`:
@@ -80,6 +80,7 @@ function remapWaypoints(e,transform) {
 function pasteBlocks() {
   if (mode!=='select'||!clipboard) return false;
   const {nodes,edges,pitchX,pitchY}=clipboard;
+  if (nodes.length+state.nodes.length>250 || edges.length+state.edges.length>500) {showMacNotice('Достигнут предел объектов на листе.');return true;}
   const anchor=nodes[0], kx=state.snap?grid.pitchX/pitchX:1, ky=state.snap?grid.pitchY/pitchY:1;
   const translate=([x,y],p)=>[p[0]+(x-anchor.x)*kx,p[1]+(y-anchor.y)*ky];
   const wanted=[anchor.x+(state.snap?grid.pitchX:28),anchor.y+(state.snap?grid.pitchY:28)];
@@ -187,6 +188,7 @@ function resizeGrid(columns,rows) {
   },{movedBlocks:state.nodes.map(n=>n.id)});
 }
 function add(type) {
+  if (state.nodes.length >= 250) {showMacNotice('Достигнут предел объектов на листе.');return;}
   const before=selection?.kind==='node'&&node(selection.id);
   const preferred=before?[before.x,before.y+grid.pitchY]:CELLS[0];
   const positions=state.snap?[nearestCell(preferred),...CELLS]:[preferred,...CELLS];
@@ -241,6 +243,7 @@ function hit(event,p) {
 }
 function finish(target) {
   const old=route.existing;
+  if (!old && state.edges.length>=500) {showMacNotice('Достигнут предел объектов на листе.');return;}
   const joined=target.join;
   const n=node(route.from);
   if (!target.node&&!joined) return;

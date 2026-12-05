@@ -1,12 +1,12 @@
 function download(type,contents,name) {
-  if (macHost) {macHost.send(type.startsWith('image/svg')?'saveSVG':'saveProject',contents); return;}
+  if (platform.desktop) {platform.reportAction(type.startsWith('image/svg')?'saveSVG':'saveProject',contents); return;}
   const url=URL.createObjectURL(new Blob([contents],{type}));
   const a=control('a',{href:url,download:name,hidden:true},document.body);
   a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function printSheet() {
-  if (macHost) {macHost.send('print', svgContent()); return;}
+  if (native) {platform.reportAction('print', svgContent()); return;}
   $('print-frame')?.remove();
   const frame=control('iframe',{id:'print-frame',title:'Лист для печати'},document.body);
   frame.addEventListener('load',()=>{
@@ -18,7 +18,7 @@ function printSheet() {
 }
 function openProjectText(contents) {
   try {
-    replaceProject(normalizedProject(JSON.parse(contents)));
+    replaceProject(parseProject(contents));
     notice=routeConflicts().size?'Проект открыт. Разведи отмеченные линии, чтобы сохранить SVG или PDF.':'Проект открыт.';
   } catch (error) {
     notice=error instanceof SyntaxError?'В файле нет проекта редактора.':error.message;

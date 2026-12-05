@@ -23,7 +23,7 @@ $('smaller').onclick=()=>fit(scale/1.2);
 $('save').onclick=()=>download('application/json',JSON.stringify(project,null,2),'Блок-схемы.json');
 $('svg-export').onclick=()=>download('image/svg+xml;charset=utf-8',svgContent(),'Блок-схема.svg');
 $('print').onclick=printSheet;
-$('open').onclick=()=>{if (macHost) macHost.send('openProject'); else $('file').click();};
+$('open').onclick=()=>{if (platform.desktop) platform.reportAction('openProject'); else $('file').click();};
 document.addEventListener('keydown',event=>{
   if (event.key==='Escape') {
     if (sheetMove) {finishSheetMove(true);return;}

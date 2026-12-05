@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DacM5MplvjfBW9epGe4WPmtPUsNgWd0cwGBHqwtbobg='; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-D3Ra86ZgNFg4YnUqz63fERag/7nboxJUIlPKlyC7XLY='; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -161,7 +161,27 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
   </aside>
 </main>
 <script>'use strict';
-const macHost = window.flowchartMac;
+// Platform-specific calls terminate here. The browser adapter requires no bridge.
+const native = window.flowchartHost;
+const tauri = window.__TAURI__;
+const platform = {
+  desktop: Boolean(native || tauri),
+  command(action, data = '') {
+    if (native) return native.send(action, data);
+    if (tauri) return tauri.core.invoke('file_action', { action, data }).then(result => {
+      if (action === 'openProject' && result != null) openProjectText(result);
+    });
+  },
+  reportAction(action, data) {
+    Promise.resolve(this.command(action, data)).catch(error => showMacNotice(String(error)));
+  }
+};
+// Array.at first shipped after the earliest supported system WebKit.
+if (!Array.prototype.at) Object.defineProperty(Array.prototype,'at',{
+  configurable:true, writable:true, value(index) {
+    return this[index < 0 ? this.length + index : index];
+  }
+});
 
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -364,27 +384,30 @@ function normalized(data) {
     data.nodes.length > 250 || data.edges.length > 500) throw new Error('Файл не похож на проект редактора.');
   const validId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(id);
   const number = (v, max) => Number.isFinite(v) && v >= 0 && v <= max;
+  for (const [key,max] of [['columns',MAX_COLS],['rows',MAX_ROWS]])
+    if (data[key]!==undefined && (!Number.isInteger(data[key])||data[key]<1||data[key]>max)) throw new Error('Недопустимый размер сетки.');
+  for (const key of ['grid','snap','side']) if (data[key]!==undefined && typeof data[key]!=='boolean') throw new Error('Некорректные параметры листа.');
   const ids = new Set(), edgeIds = new Set();
   const nodes = data.nodes.map(n => {
-    if (!n || !validId(n.id) || ids.has(n.id) || !Object.hasOwn(TYPES,n.type) ||
-      typeof n.text !== 'string' || n.text.length > 160 || !number(n.x,W) || !number(n.y,H))
+    if (!n || !validId(n.id) || ids.has(n.id) || !Object.prototype.hasOwnProperty.call(TYPES,n.type) ||
+      typeof n.type !== 'string' || typeof n.text !== 'string' || n.text.length > 160 || !number(n.x,W) || !number(n.y,H))
       throw new Error('В проекте есть некорректный блок.');
     ids.add(n.id);
-    return {...n, x:limit(n.x,90,W-90), y:limit(n.y,47,H-34)};
+    return {id:n.id,type:n.type,text:n.text, x:limit(n.x,90,W-90), y:limit(n.y,47,H-34)};
   });
   const edges = data.edges.map(e => {
     if (!e || !validId(e.id) || edgeIds.has(e.id) || !ids.has(e.from) || !['bottom','left','right'].includes(e.port) ||
       typeof e.label !== 'string' || e.label.length > 24 || !Array.isArray(e.points) || e.points.length > MAX_ROUTE_POINTS ||
       !e.points.every(p => Array.isArray(p) && p.length===2 && number(p[0],W) && number(p[1],H)) ||
       (e.join ? !edgeIds.has(e.join.id) || !number(e.join.t,1) || !Number.isInteger(e.join.segment) || e.join.segment < 0
-        || (e.join.anchor !== undefined && (!Array.isArray(e.join.anchor) || !number(e.join.anchor[0],W) || !number(e.join.anchor[1],H)))
+        || (e.join.anchor !== undefined && (!Array.isArray(e.join.anchor) || e.join.anchor.length!==2 || !number(e.join.anchor[0],W) || !number(e.join.anchor[1],H)))
         : !ids.has(e.to))) throw new Error('В проекте есть некорректное соединение.');
     edgeIds.add(e.id);
     // Previous templates stored the left return at a fixed page-wide distance.
     const oldLoop=e.join?.id==='bc'&&!e.segmentRoute&&(
       e.id==='hb'&&e.from==='h'&&JSON.stringify(e.points)==='[[380,722],[74,722],[74,218]]' ||
       e.id==='db'&&e.from==='d'&&JSON.stringify(e.points)==='[[380,386],[74,386],[74,218]]');
-    return {...e,points:oldLoop?[]:e.points,segmentRoute:e.segmentRoute===true};
+    return {id:e.id,from:e.from,to:e.to??null,port:e.port,label:e.label,join:e.join?{id:e.join.id,t:e.join.t,segment:e.join.segment,...(e.join.anchor?{anchor:e.join.anchor}: {})}:null,points:oldLoop?[]:e.points,segmentRoute:e.segmentRoute===true};
   });
   const dimensions = (v, max, fallback) => Number.isInteger(v) && v >= 1 && v <= max ? v : fallback;
   const model={version:1,layoutVersion:2,nodes,edges,grid:data.grid!==false,snap:data.snap!==false,side:data.side!==false,
@@ -1138,7 +1161,7 @@ function updateStatus() {
   });
   const crowded=state.nodes.some((a,i)=>state.nodes.slice(i+1).some(b=>
     Math.abs(a.x-b.x)<(blockWidth(a)+blockWidth(b))/2&&Math.abs(a.y-b.y)<blockHeight()));
-  const message=notice || (route?'Щёлкни по листу для поворота, по блоку или линии — для завершения.':
+  const message=storageNotice ? [notice,storageNotice].filter(Boolean).join(' ') : notice || (route?'Щёлкни по листу для поворота, по блоку или линии — для завершения.':
     mode==='link'?'Выбери точку выхода или щёлкни по блоку, чтобы начать снизу.':
     mode==='bend'?'Щёлкни по участку стрелки или потяни его, чтобы добавить изгиб.':
     drag?.blocked?`Ячейка ${gridAddress(drag.cell)} занята.`:
@@ -1193,6 +1216,7 @@ function remapWaypoints(e,transform) {
 function pasteBlocks() {
   if (mode!=='select'||!clipboard) return false;
   const {nodes,edges,pitchX,pitchY}=clipboard;
+  if (nodes.length+state.nodes.length>250 || edges.length+state.edges.length>500) {showMacNotice('Достигнут предел объектов на листе.');return true;}
   const anchor=nodes[0], kx=state.snap?grid.pitchX/pitchX:1, ky=state.snap?grid.pitchY/pitchY:1;
   const translate=([x,y],p)=>[p[0]+(x-anchor.x)*kx,p[1]+(y-anchor.y)*ky];
   const wanted=[anchor.x+(state.snap?grid.pitchX:28),anchor.y+(state.snap?grid.pitchY:28)];
@@ -1300,6 +1324,7 @@ function resizeGrid(columns,rows) {
   },{movedBlocks:state.nodes.map(n=>n.id)});
 }
 function add(type) {
+  if (state.nodes.length >= 250) {showMacNotice('Достигнут предел объектов на листе.');return;}
   const before=selection?.kind==='node'&&node(selection.id);
   const preferred=before?[before.x,before.y+grid.pitchY]:CELLS[0];
   const positions=state.snap?[nearestCell(preferred),...CELLS]:[preferred,...CELLS];
@@ -1354,6 +1379,7 @@ function hit(event,p) {
 }
 function finish(target) {
   const old=route.existing;
+  if (!old && state.edges.length>=500) {showMacNotice('Достигнут предел объектов на листе.');return;}
   const joined=target.join;
   const n=node(route.from);
   if (!target.node&&!joined) return;
@@ -1579,29 +1605,107 @@ function syncSheetViews() {
   layoutSheets();
 }
 
+let startupNotice = '', storageNotice = '', storageLocked = false;
+let previousRaw = null, corruptPrimary = false, saveTimer = null, dirty = false;
+let saveRevision = 0, pendingSave = null;
+
+function parseProject(raw) {
+  if (typeof raw !== 'string' || new Blob([raw]).size > MAX_PROJECT_BYTES)
+    throw new Error('Файл проекта слишком большой.');
+  return normalizedProject(JSON.parse(raw));
+}
 function load() {
   try {
-    const raw = macHost ? macHost.initialProject : localStorage.getItem(STORE);
-    if (raw) return normalizedProject(JSON.parse(raw));
+    const draft = native?.draft;
+    if (draft?.error) throw new Error(draft.error);
+    previousRaw = native ? draft.primary : localStorage.getItem(STORE);
+    if (previousRaw !== null) {
+      try { return parseProject(previousRaw); }
+      catch { corruptPrimary = true; }
+    }
+    for (const key of ['previous','older']) {
+      const backup = native ? draft[key] : localStorage.getItem(STORE+'.'+key);
+      if (backup === null) continue;
+      try {
+        const recovered = parseProject(backup);
+        startupNotice = 'Восстановлена резервная копия.';
+        return recovered;
+      } catch { /* Try the next generation. */ }
+    }
+    if (!corruptPrimary) return newProject(example('main'));
+    throw new Error('Автосохранение повреждено.');
+  } catch (error) {
+    storageLocked = true;
+    storageNotice = 'Автосохранение приостановлено. Сохраните проект в отдельный файл.';
+    startupNotice = error.message;
+    return newProject(empty());
   }
-  catch {}
-  return newProject(example('main'));
+}
+function writeBrowserDraft(raw) {
+  if (localStorage.getItem(STORE) !== previousRaw)
+    throw new Error('Проект изменён в другом окне. Сохраните свою копию.');
+  if (raw === previousRaw) return;
+  if (corruptPrimary) {
+    localStorage.setItem(STORE+'.damaged.'+id(),previousRaw);
+  } else if (previousRaw !== null) {
+    const backup = localStorage.getItem(STORE+'.previous');
+    if (backup !== null && backup !== previousRaw) localStorage.setItem(STORE+'.older',backup);
+    localStorage.setItem(STORE+'.previous',previousRaw);
+  }
+  localStorage.setItem(STORE,raw);
+  previousRaw = raw;
+  corruptPrimary = false;
+}
+function draftForExit() {
+  if (storageLocked || !dirty) return null;
+  const data = JSON.stringify(project);
+  if (new Blob([data]).size > MAX_PROJECT_BYTES) throw new Error('Файл проекта слишком большой.');
+  return {data, damaged:corruptPrimary};
+}
+function saveError(error) {
+  storageNotice = 'Не удалось сохранить проект.' + ' ' + (error.message || String(error));
+  updateStatus();
+}
+function flushSave() {
+  clearTimeout(saveTimer);
+  if (pendingSave) return pendingSave;
+  try {
+    const draft = draftForExit();
+    if (!draft) return;
+    if (native) {
+      const revision = saveRevision;
+      pendingSave = native.send(draft.damaged ? 'recoverDraft' : 'autosave', draft.data)
+        .then(() => {
+          corruptPrimary = false;
+          dirty = revision !== saveRevision;
+          storageNotice = '';
+        }).catch(saveError).finally(() => {
+          pendingSave = null;
+          if (saveRevision !== revision) flushSave();
+          updateStatus();
+        });
+      return pendingSave;
+    }
+    writeBrowserDraft(draft.data);
+    dirty = false;
+    storageNotice = '';
+  } catch (error) { saveError(error); }
 }
 function saveLocal() {
-  const data=JSON.stringify(project);
-  if (macHost) macHost.send('autosave',data);
-  else {
-    try {localStorage.setItem(STORE,data);}
-    catch {notice='Автосохранение недоступно. Сохрани проект в файл.';}
-  }
+  dirty = true;
+  saveRevision++;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushSave, 300);
   refreshThumbnail();
 }
+window.addEventListener('pagehide',flushSave);
+document.addEventListener('visibilitychange',()=>{ if (document.hidden) flushSave(); });
 
 let project = load();
 let state = activeSheet().model;
 useGrid();
 let selection = null, clipboard = null, mode = 'select', route = null, drag = null, hover = null;
-let undo = [], redo = [], scale = 1, fitted = project.sheets.length>1?'all':'active', notice = '', editing = null;
+let undo = [], redo = [], scale = 1, fitted = project.sheets.length>1?'all':'active', notice = startupNotice, editing = null;
 let pageLayoutKey = '', draggedSheet = null;
 let camera = [0,0], sheetMove = null;
 
@@ -1828,14 +1932,14 @@ $('board').addEventListener('keydown',event=>{
 
 
 function download(type,contents,name) {
-  if (macHost) {macHost.send(type.startsWith('image/svg')?'saveSVG':'saveProject',contents); return;}
+  if (platform.desktop) {platform.reportAction(type.startsWith('image/svg')?'saveSVG':'saveProject',contents); return;}
   const url=URL.createObjectURL(new Blob([contents],{type}));
   const a=control('a',{href:url,download:name,hidden:true},document.body);
   a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function printSheet() {
-  if (macHost) {macHost.send('print', svgContent()); return;}
+  if (native) {platform.reportAction('print', svgContent()); return;}
   $('print-frame')?.remove();
   const frame=control('iframe',{id:'print-frame',title:'Лист для печати'},document.body);
   frame.addEventListener('load',()=>{
@@ -1847,7 +1951,7 @@ function printSheet() {
 }
 function openProjectText(contents) {
   try {
-    replaceProject(normalizedProject(JSON.parse(contents)));
+    replaceProject(parseProject(contents));
     notice=routeConflicts().size?'Проект открыт. Разведи отмеченные линии, чтобы сохранить SVG или PDF.':'Проект открыт.';
   } catch (error) {
     notice=error instanceof SyntaxError?'В файле нет проекта редактора.':error.message;
@@ -1897,7 +2001,7 @@ $('smaller').onclick=()=>fit(scale/1.2);
 $('save').onclick=()=>download('application/json',JSON.stringify(project,null,2),'Блок-схемы.json');
 $('svg-export').onclick=()=>download('image/svg+xml;charset=utf-8',svgContent(),'Блок-схема.svg');
 $('print').onclick=printSheet;
-$('open').onclick=()=>{if (macHost) macHost.send('openProject'); else $('file').click();};
+$('open').onclick=()=>{if (platform.desktop) platform.reportAction('openProject'); else $('file').click();};
 document.addEventListener('keydown',event=>{
   if (event.key==='Escape') {
     if (sheetMove) {finishSheetMove(true);return;}

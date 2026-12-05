@@ -7,11 +7,12 @@ let appName = "Flowchart Editor"
 let bridgeName = "flowchart"
 let maxProjectSize = 8 * 1024 * 1024
 
-final class MessageBridge: NSObject, WKScriptMessageHandler {
-    var receive: ((WKScriptMessage) -> Void)?
-
-    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        receive?(message)
+final class MessageBridge: NSObject, WKScriptMessageHandlerWithReply {
+    var receive: ((WKScriptMessage) throws -> Void)?
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping (Any?, String?) -> Void) {
+        do { try receive?(message); replyHandler(true, nil) }
+        catch { replyHandler(nil, error.localizedDescription) }
     }
 }
 
@@ -30,6 +31,7 @@ final class PrintableSheet: NSObject, WKNavigationDelegate {
         view.navigationDelegate = self
         let html = """
         <!doctype html><html lang="ru"><meta charset="utf-8">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
         <style>html,body{margin:0;padding:0;height:100%;overflow:hidden;background:white}
         svg{display:block;width:100%;height:100%}</style><body>\(svg)</body></html>
         """
@@ -64,7 +66,7 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     private var window: NSWindow!
     private var editor: WKWebView!
     private var sheet: PrintableSheet?
-    private var autosaveFailed = false
+    private let drafts: DraftStore
     private var currentIconIsDark: Bool?
     private let projectURL: URL
     private let editorURL = Bundle.main.url(forResource: "editor", withExtension: "html")!
@@ -75,6 +77,7 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
 
     init(projectURL: URL) {
         self.projectURL = projectURL
+        drafts = DraftStore(url: projectURL)
         #if SMOKE_TEST
         testDirectory = ProcessInfo.processInfo.environment["FLOWCHART_TEST_DIR"].map {
             URL(fileURLWithPath: $0, isDirectory: true)
@@ -87,19 +90,19 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         let users = configuration.userContentController
-        let initialProject = (try? readProject(projectURL)) ?? ""
-        let encoded = Data(initialProject.utf8).base64EncodedString()
+        let snapshot = drafts.snapshot()
+        let encoded = (try! JSONSerialization.data(withJSONObject: snapshot)).base64EncodedString()
         let javascript = """
-        window.flowchartMac = Object.freeze({
-          initialProject: new TextDecoder().decode(Uint8Array.from(atob('\(encoded)'), c => c.charCodeAt(0))),
+        window.flowchartHost = Object.freeze({
+          draft: JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('\(encoded)'), c => c.charCodeAt(0)))),
           send(action, data = '') {
-            window.webkit.messageHandlers.\(bridgeName).postMessage({action, data});
+            return window.webkit.messageHandlers.\(bridgeName).postMessage({action, data});
           }
         });
         """
         users.addUserScript(WKUserScript(source: javascript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        bridge.receive = { [weak self] message in self?.receive(message) }
-        users.add(bridge, name: bridgeName)
+        bridge.receive = { [weak self] message in try self?.receive(message) }
+        users.addScriptMessageHandler(bridge, contentWorld: .page, name: bridgeName)
         let webView = AppearanceWebView(frame: .zero, configuration: configuration)
         webView.didChangeAppearance = { [weak self] appearance in self?.updateAppIcon(for: appearance) }
         editor = webView
@@ -168,12 +171,13 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         return try String(contentsOf: url, encoding: .utf8)
     }
 
-    private func receive(_ message: WKScriptMessage) {
-        guard message.frameInfo.isMainFrame,
+    private func receive(_ message: WKScriptMessage) throws {
+        guard message.webView === editor, message.frameInfo.isMainFrame,
+              message.frameInfo.request.url?.standardizedFileURL == editorURL.standardizedFileURL,
               let body = message.body as? [String: String],
-              let action = body["action"], let data = body["data"] else { return }
+              let action = body["action"], let data = body["data"], data.utf8.count <= maxProjectSize * 2 else { throw EditorError.invalidMessage }
         switch action {
-        case "autosave": saveDraft(data)
+        case "autosave", "recoverDraft": try drafts.save(data, damaged: action == "recoverDraft")
         case "openProject": openProject()
         case "saveProject": chooseDestination(data, ext: "json", contentType: .json)
         case "saveSVG": chooseDestination(data, ext: "svg", contentType: .svg)
@@ -186,17 +190,23 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         editor.callAsyncJavaScript("showMacNotice(message)", arguments: ["message": text], in: nil, in: .page)
     }
 
-    private func saveDraft(_ text: String) {
-        do {
-            guard text.utf8.count <= maxProjectSize else { throw EditorError.projectTooLarge }
-            try FileManager.default.createDirectory(at: projectURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data(text.utf8).write(to: projectURL, options: .atomic)
-            if autosaveFailed { report("Автосохранение восстановлено.") }
-            autosaveFailed = false
-        } catch {
-            if !autosaveFailed { report("Автосохранение недоступно. Сохрани проект через меню «Файл».") }
-            autosaveFailed = true
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let editor, !editor.isLoading else { return .terminateNow }
+        window.makeFirstResponder(nil)
+        editor.callAsyncJavaScript("return draftForExit()", arguments: [:], in: nil, in: .page) { result in
+            do {
+                if let draft = try result.get() as? [String: Any], let text = draft["data"] as? String {
+                    try self.drafts.save(text, damaged: draft["damaged"] as? Bool == true)
+                }
+                sender.reply(toApplicationShouldTerminate: true)
+            } catch {
+                let alert = NSAlert(error: error)
+                alert.addButton(withTitle: "Отмена")
+                alert.addButton(withTitle: "Выйти без сохранения")
+                sender.reply(toApplicationShouldTerminate: alert.runModal() == .alertSecondButtonReturn)
+            }
         }
+        return .terminateLater
     }
 
     private func openProject() {
@@ -359,6 +369,7 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
           project.nodes[0].text = 'Проверка macOS';
           openProjectText(JSON.stringify(project));
         }
+        await flushSave();
         return {initial, count: state.nodes.length, svg: svgContent()};
         """
         editor.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { [weak self] result in
@@ -398,13 +409,15 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
 }
 
 enum EditorError: LocalizedError {
-    case projectTooLarge, printPreparation
+    case projectTooLarge, printPreparation, invalidMessage, draftConflict
     #if SMOKE_TEST
     case testFailed
     #endif
 
     var errorDescription: String? {
         switch self {
+        case .invalidMessage: return "Некорректный запрос редактора."
+        case .draftConflict: return "Проект изменён в другом окне. Сохраните свою копию."
         case .projectTooLarge: return "Файл проекта больше 8 МБ."
         case .printPreparation: return "Не удалось создать PDF со схемой."
         #if SMOKE_TEST
@@ -423,7 +436,7 @@ if let path = ProcessInfo.processInfo.environment["FLOWCHART_TEST_DIR"] {
 }
 #else
 projectURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-    .appendingPathComponent("FlowchartEditor", isDirectory: true).appendingPathComponent("autosave.json")
+    .appendingPathComponent(Bundle.main.bundleIdentifier == "local.flowchart.seminar" ? "FlowchartEditor" : "FlowchartEditor-Development", isDirectory: true).appendingPathComponent("autosave.json")
 #endif
 let app = NSApplication.shared
 let delegate = EditorApp(projectURL: projectURL)
