@@ -17,12 +17,13 @@ function updateStatus() {
   document.body.classList.toggle('linking',mode==='link');
   document.body.classList.toggle('bending',mode==='bend');
   const cache=paths(), conflicts=routeConflicts(cache);
-  for (const key of ['print','svg-export']) $(key).disabled=!state.nodes.length||conflicts.size>0;
+  
   const current=selection?.kind==='edge'&&cache.get(selection.id);
   const crossed=state.edges.some(e=> {
     const points=cache.get(e.id);
     return points&&state.nodes.some(n=>n.id!==e.from&&n.id!==e.to&&crossing(points,n,0));
   });
+  for (const key of ['print','svg-export']) $(key).disabled=!state.nodes.length||conflicts.size>0||crossed;
   const crowded=state.nodes.some((a,i)=>state.nodes.slice(i+1).some(b=>
     Math.abs(a.x-b.x)<(blockWidth(a)+blockWidth(b))/2&&Math.abs(a.y-b.y)<blockHeight()));
   const message=storageNotice ? [notice,storageNotice].filter(Boolean).join(' ') : notice || (route?'Щёлкни по листу для поворота, по блоку или линии — для завершения.':

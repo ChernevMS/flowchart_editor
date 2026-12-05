@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => fs.readFileSync(path.join(root, file),'utf8');
-const sourceOrder = ['platform','model','geometry','validation','state','history','routing','render','inspector','commands','workspace','autosave','session','interaction','files','bootstrap'];
+const sourceOrder = ['platform','model','geometry','validation','state','history','pathfinding','routing','render','inspector','commands','workspace','autosave','session','interaction','files','bootstrap'];
 const script = "'use strict';\n" + sourceOrder.map(name => read('src/'+name+'.js')).join('\n');
 const digest = crypto.createHash('sha256').update(script).digest('base64');
 const csp = "default-src 'none'; script-src 'sha256-"+digest+"'; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; base-uri 'none'; form-action 'none'; object-src 'none'";

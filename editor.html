@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-D3Ra86ZgNFg4YnUqz63fERag/7nboxJUIlPKlyC7XLY='; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-z0qraHnBj/sYRHlS6EkXujer9BHqtzTxue5wS900cFs='; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -580,6 +580,80 @@ function restore(from,to) {
   redraw(); saveLocal(); revealActiveSheet();
 }
 
+// Rectilinear visibility grid. State includes incoming axis so turns have a cost.
+function obstacleRoute(start, end, boxes, wires, allowedContact, budget = 16000) {
+  const xs = new Set([start[0], end[0], 1, W-1]);
+  const ys = new Set([start[1], end[1], 1, H-1]);
+  for (const {left,right,top,bottom} of boxes) {
+    xs.add(left); xs.add(right); ys.add(top); ys.add(bottom);
+  }
+  for (const {points} of wires) for (const [x,y] of points) {
+    xs.add(x-4); xs.add(x+4); ys.add(y-4); ys.add(y+4);
+  }
+  const axis = (values,max) => [...values].filter(v=>v>=0&&v<=max).sort((a,b)=>a-b);
+  const x = axis(xs,W), y = axis(ys,H);
+  if (x.length*y.length>32000) return null;
+  const clear = (a,b) => {
+    for (const box of boxes) {
+      if (a[0]===b[0] ? a[0]>box.left && a[0]<box.right &&
+        Math.max(a[1],b[1])>box.top && Math.min(a[1],b[1])<box.bottom :
+        a[1]>box.top && a[1]<box.bottom &&
+        Math.max(a[0],b[0])>box.left && Math.min(a[0],b[0])<box.right) return false;
+    }
+    for (const wire of wires) for (let i=1;i<wire.points.length;i++) {
+      const contact=segmentContact(a,b,wire.points[i-1],wire.points[i]);
+      if (contact.length && !allowedContact(wire,contact)) return false;
+    }
+    return true;
+  };
+  const heap=[], costs=new Map(), parent=new Map(), startKey=-1;
+  function push(item) {
+    let i=heap.length;
+    while(i>0) {
+      const p=(i-1)>>1;
+      if (heap[p].score<=item.score) break;
+      heap[i]=heap[p]; i=p;
+    }
+    heap[i]=item;
+  }
+  function pop() {
+    const first=heap[0], last=heap.pop();
+    if (heap.length) {
+      let i=0;
+      while(2*i+1<heap.length) {
+        let j=2*i+1;
+        if(j+1<heap.length&&heap[j+1].score<heap[j].score) j++;
+        if(heap[j].score>=last.score) break;
+        heap[i]=heap[j]; i=j;
+      }
+      heap[i]=last;
+    }
+    return first;
+  }
+  push({i:x.indexOf(start[0]),j:y.indexOf(start[1]),dir:-1,key:startKey,cost:0,score:0});
+  while(heap.length && budget-->0) {
+    const at=pop(), a=[x[at.i],y[at.j]];
+    if (costs.has(at.key)&&costs.get(at.key)!==at.cost) continue;
+    if (eq(a,end)) {
+      const result=[a];
+      for (let k=at.key;k!==startKey;) {
+        const previous=parent.get(k); result.push([x[previous.i],y[previous.j]]); k=previous.key;
+      }
+      return simplify(result.reverse());
+    }
+    for (const [di,dj,dir] of [[0,1,1],[1,0,0],[0,-1,1],[-1,0,0]]) {
+      const i=at.i+di, j=at.j+dj;
+      if(i<0||j<0||i>=x.length||j>=y.length) continue;
+      const b=[x[i],y[j]], key=(j*x.length+i)*2+dir;
+      const cost=at.cost+Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1])+(at.dir>=0&&dir!==at.dir?12:0);
+      if (cost>=(costs.get(key)??Infinity)||!clear(a,b)) continue;
+      costs.set(key,cost); parent.set(key,at);
+      push({i,j,dir,key,cost,score:cost+Math.abs(b[0]-end[0])+Math.abs(b[1]-end[1])});
+    }
+  }
+  return null;
+}
+
 function autoRoute(a,b,from,to,port,context=null) {
   const mid=(a[1]+b[1])/2;
   const outside=n=>n?[n.x-blockWidth(n)/2-12,n.x+blockWidth(n)/2+12]:[];
@@ -601,19 +675,35 @@ function autoRoute(a,b,from,to,port,context=null) {
     const loopOnRight=port==='bottom'&&b[1]<a[1]&&p.some(([x])=>x>Math.max(a[0],b[0]));
     return (cells+conflicts)*10000 + (backwards?150:0) + (loopOnRight?30:0) + distance + p.length*12;
   };
-  if (from?.id===to?.id && from) return [a,[from.x-108,a[1]],[from.x-108,b[1]],b];
-  return candidates.map(raw=>{
+  if (from && from.id===to?.id) candidates.unshift([a,[Math.max(1,from.x-108),a[1]],[Math.max(1,from.x-108),b[1]],b]);
+  const best=candidates.map(raw=>{
     const route=simplify(raw); return {route,cost:score(route)};
-  }).reduce((best,next)=>next.cost<best.cost?next:best).route;
+  }).reduce((best,next)=>next.cost<best.cost?next:best);
+  if (best.cost<10000) return best.route;
+  const boxes=state.nodes.map(n=>({left:n.x-blockWidth(n)/2-7,right:n.x+blockWidth(n)/2+7,
+    top:n.y-blockHeight()/2-7,bottom:n.y+blockHeight()/2+7}));
+  const wires=(context?.peers??[]).map(([edge,points])=>({edge,points}));
+  const allow=(wire,contact)=>contact.length===1 && (
+    context.edge.join?.id===wire.edge.id && eq(contact[0],b) ||
+    context.edge.from===wire.edge.from && eq(contact[0],a) ||
+    context.edge.to && context.edge.to===wire.edge.to && eq(contact[0],b));
+  const alternative=obstacleRoute(a,b,boxes,wires,allow);
+  return alternative && score(alternative)<best.cost ? alternative : best.route;
 }
 function lead(from,port,to) {
   if (!to) return 16;
   const gap=pointAt(to,'top')[1]-pointAt(from,port)[1];
   return gap>=0?Math.min(16,gap/2):16;
 }
+const pathCache = new WeakMap();
 function paths() {
-  const baseline=buildPaths();
-  return buildPaths(baseline);
+  // Geometry is edited in place by pointer drags, undo and trial reroutes.
+  const key=JSON.stringify([state.columns,state.rows,state.side,state.nodes.map(n=>[n.id,n.type,n.x,n.y]),state.edges]);
+  const previous=pathCache.get(state);
+  if (previous?.key===key) return previous.paths;
+  const result=buildPaths(buildPaths());
+  pathCache.set(state,{key,paths:result});
+  return result;
 }
 function arrivalY(e,[x,y],startY,baseline) {
   let clear=startY;
@@ -1153,12 +1243,13 @@ function updateStatus() {
   document.body.classList.toggle('linking',mode==='link');
   document.body.classList.toggle('bending',mode==='bend');
   const cache=paths(), conflicts=routeConflicts(cache);
-  for (const key of ['print','svg-export']) $(key).disabled=!state.nodes.length||conflicts.size>0;
+  
   const current=selection?.kind==='edge'&&cache.get(selection.id);
   const crossed=state.edges.some(e=> {
     const points=cache.get(e.id);
     return points&&state.nodes.some(n=>n.id!==e.from&&n.id!==e.to&&crossing(points,n,0));
   });
+  for (const key of ['print','svg-export']) $(key).disabled=!state.nodes.length||conflicts.size>0||crossed;
   const crowded=state.nodes.some((a,i)=>state.nodes.slice(i+1).some(b=>
     Math.abs(a.x-b.x)<(blockWidth(a)+blockWidth(b))/2&&Math.abs(a.y-b.y)<blockHeight()));
   const message=storageNotice ? [notice,storageNotice].filter(Boolean).join(' ') : notice || (route?'Щёлкни по листу для поворота, по блоку или линии — для завершения.':

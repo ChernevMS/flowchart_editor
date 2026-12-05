@@ -19,19 +19,35 @@ function autoRoute(a,b,from,to,port,context=null) {
     const loopOnRight=port==='bottom'&&b[1]<a[1]&&p.some(([x])=>x>Math.max(a[0],b[0]));
     return (cells+conflicts)*10000 + (backwards?150:0) + (loopOnRight?30:0) + distance + p.length*12;
   };
-  if (from?.id===to?.id && from) return [a,[from.x-108,a[1]],[from.x-108,b[1]],b];
-  return candidates.map(raw=>{
+  if (from && from.id===to?.id) candidates.unshift([a,[Math.max(1,from.x-108),a[1]],[Math.max(1,from.x-108),b[1]],b]);
+  const best=candidates.map(raw=>{
     const route=simplify(raw); return {route,cost:score(route)};
-  }).reduce((best,next)=>next.cost<best.cost?next:best).route;
+  }).reduce((best,next)=>next.cost<best.cost?next:best);
+  if (best.cost<10000) return best.route;
+  const boxes=state.nodes.map(n=>({left:n.x-blockWidth(n)/2-7,right:n.x+blockWidth(n)/2+7,
+    top:n.y-blockHeight()/2-7,bottom:n.y+blockHeight()/2+7}));
+  const wires=(context?.peers??[]).map(([edge,points])=>({edge,points}));
+  const allow=(wire,contact)=>contact.length===1 && (
+    context.edge.join?.id===wire.edge.id && eq(contact[0],b) ||
+    context.edge.from===wire.edge.from && eq(contact[0],a) ||
+    context.edge.to && context.edge.to===wire.edge.to && eq(contact[0],b));
+  const alternative=obstacleRoute(a,b,boxes,wires,allow);
+  return alternative && score(alternative)<best.cost ? alternative : best.route;
 }
 function lead(from,port,to) {
   if (!to) return 16;
   const gap=pointAt(to,'top')[1]-pointAt(from,port)[1];
   return gap>=0?Math.min(16,gap/2):16;
 }
+const pathCache = new WeakMap();
 function paths() {
-  const baseline=buildPaths();
-  return buildPaths(baseline);
+  // Geometry is edited in place by pointer drags, undo and trial reroutes.
+  const key=JSON.stringify([state.columns,state.rows,state.side,state.nodes.map(n=>[n.id,n.type,n.x,n.y]),state.edges]);
+  const previous=pathCache.get(state);
+  if (previous?.key===key) return previous.paths;
+  const result=buildPaths(buildPaths());
+  pathCache.set(state,{key,paths:result});
+  return result;
 }
 function arrivalY(e,[x,y],startY,baseline) {
   let clear=startY;
