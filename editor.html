@@ -1,0 +1,1073 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flowchart Editor</title>
+<style>
+:root{color-scheme:light;--ink:#202124;--muted:#555861;--line:#dcdde2;--bg:#eaeaf0;--paper:#fff;--accent:#0b61c8;--soft:#e7edf7;--focus:#246dd4;--diagram-accent:#1664bd;--blue:#16567d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 'Instrument Sans',Arial,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer;color:inherit}button:disabled{cursor:default;opacity:.42}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+header{display:flex;align-items:center;justify-content:space-between;gap:20px;height:77px;padding:0 25px;background:#fafafc;border-bottom:1px solid var(--line)}.brand{display:flex;gap:12px;align-items:center}.logo{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;background:#e8ebf0;color:#283241}.brand h1{font-size:20px;line-height:1.15;margin:0;letter-spacing:-.5px}.brand p{margin:5px 0 0;font-size:12px;color:var(--muted)}.actions,.tools,.zoom,.arrow-options{display:flex;align-items:center;gap:7px}.btn{border:1px solid #ced0d7;background:#fff;border-radius:7px;padding:8px 12px;font-weight:600;white-space:nowrap}.btn:hover:not(:disabled){background:var(--soft);border-color:#9eaec8}.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.primary:hover:not(:disabled){background:#084fa7;border-color:#084fa7}
+.workspace{display:grid;grid-template-columns:196px minmax(0,1fr) 242px;grid-template-rows:minmax(0,1fr);height:calc(100dvh - 77px);min-height:450px}.sidebar{background:#f8f8fa;padding:19px 14px;overflow:auto}.palette{border-right:1px solid var(--line)}.inspector{border-left:1px solid var(--line);padding:20px 15px}.section{font-size:12px;color:#505663;font-weight:700;margin:0 0 11px}.shape-list{display:grid;gap:6px}.shape-button{display:grid;grid-template-columns:47px 1fr;align-items:center;text-align:left;min-height:45px;gap:8px;border:1px solid transparent;background:#eceef2;border-radius:7px;padding:7px 8px;font-weight:600;line-height:1.24}.shape-button:hover{background:var(--soft);border-color:#abb9d1}.shape-button svg{width:44px;height:26px;display:block}.shape-button svg .node-shape{fill:white;stroke:var(--blue);stroke-width:5.5}.sidebar hr{border:0;border-top:1px solid var(--line);margin:17px 0}.full{width:100%;margin-bottom:7px;text-align:left}.link-mode.active{background:#dceaff;border-color:#87a9dc;color:#163e74}.hint,.meta{color:var(--muted);font-size:12px;margin:8px 0;line-height:1.55}.hint strong{color:var(--ink)}.stage{display:grid;min-height:0;grid-template-rows:auto minmax(0,1fr) auto;min-width:0}.toolbar{background:#f6f6f9;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;min-height:49px;padding:7px 13px;gap:8px}.toolbar .btn{padding:5px 9px}.icon{min-width:32px;text-align:center;font-size:16px;line-height:1.35}.page-name{font-weight:600;font-size:12px;color:#424650;white-space:nowrap}.viewport{overflow:auto;background:radial-gradient(#bec1cc 1px,transparent 1px) 0 0/16px 16px;overscroll-behavior:contain}.sheet-wrap{min-width:max-content;width:100%;min-height:100%;padding:22px;display:flex;justify-content:center;align-items:flex-start}.sheet{display:block;background:#fff;box-shadow:0 1px 3px #2c35452e,0 14px 37px #2c354520;touch-action:none;flex-shrink:0;overflow:hidden;user-select:none}.status{border-top:1px solid var(--line);background:#f7f7f9;padding:8px 13px;font-size:12px;color:var(--muted);min-height:35px}.status strong{color:var(--accent)}.status.warn{color:#8e3818}
+.settings label.caption{display:block;font-weight:600;margin:12px 0 5px}.settings input[type=text],.settings input[type=number],.settings textarea,.settings select{width:100%;background:#fff;border:1px solid #cbd0d9;border-radius:6px;padding:8px;color:var(--ink)}.settings textarea{resize:vertical;min-height:86px}.settings .btn{margin-top:9px}.delete{color:#952f29}.choice{display:flex;align-items:flex-start;gap:8px;margin:12px 0;font-size:13px;cursor:pointer}.choice input{accent-color:var(--accent);margin:3px 0}.address{font:12px/1.4 monospace;color:#324f79;background:#e5eaf4;border-radius:4px;padding:3px 7px;display:inline-block}.examples{display:grid;gap:6px}.examples .btn{margin:0;text-align:left}
+.node{cursor:grab}.node:active{cursor:grabbing}.node-shape{fill:#fff;stroke:var(--blue);stroke-width:2}.node.selected .node-shape{stroke:var(--diagram-accent);stroke-width:2.7}.node-text{font:17px Arial,sans-serif;fill:#17272f;pointer-events:none}.node-text.small{font-size:14px}.edge{fill:none;color:#263940;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.edge.selection{color:var(--diagram-accent);stroke-width:2.5}.edge-hit{stroke:transparent;stroke-width:15;fill:none;cursor:pointer}.edge-label{font:15px Arial,sans-serif;fill:#21343d;stroke:#fff;stroke-width:4;paint-order:stroke;pointer-events:none}.address-label{font:600 17px Arial,sans-serif;fill:#405565;pointer-events:none}.port{fill:white;stroke:var(--diagram-accent);stroke-width:2;cursor:crosshair}.port:hover{fill:var(--diagram-accent)}.preview{color:var(--diagram-accent);stroke-dasharray:5 4;pointer-events:none}.point{fill:#eaf2ff;stroke:var(--diagram-accent);stroke-width:1.5;pointer-events:none}.linking .node,.linking .edge-hit,.linking .sheet{cursor:crosshair}.help-summary{cursor:pointer;font-weight:600}.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}#print-frame{position:fixed;width:0;height:0;border:0;bottom:0;right:0}
+.line-handle{fill:white;stroke:var(--diagram-accent);stroke-width:1.75;cursor:ns-resize}.line-handle.vertical{cursor:ew-resize}.line-handle:hover{fill:#e2eeff}
+.grid-controls {display:grid;grid-template-columns:1fr 1fr;gap:0 10px;margin-bottom:10px}
+.grid-controls .btn {grid-column:1/-1;text-align:left}
+.grid-controls input {min-width:0}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme:dark;
+    --ink:#f2f2f7;
+    --muted:#b7b7bf;
+    --line:#2c2c30;
+    --bg:#101011;
+    --accent:#599aff;
+    --soft:#2e2f34;
+    --focus:#8bb9ff;
+  }
+  header,.sidebar,.toolbar,.status { background:#171719; }
+  .logo { background:#2a2a2e; color:#e8e8ed; }
+  .section,.page-name { color:#bdbdc6; }
+  .btn,.settings input[type=text],.settings input[type=number],.settings textarea,.settings select {
+    background:#242427;
+    border-color:#3a3a40;
+  }
+  .btn:hover:not(:disabled),.shape-button:hover { border-color:#5b5b65; }
+  .primary { background:#0957b2; border-color:#3977bd; }
+  .primary:hover:not(:disabled) { background:#0964cb; border-color:#5599ea; }
+  .shape-button { background:#202023; }
+  .shape-button svg .node-shape { fill:#202023; stroke:#d4d4dc; }
+  .link-mode.active { background:#1c304c; border-color:#5288d0; color:#d5e7ff; }
+  .viewport { background-image:radial-gradient(#303036 1px,transparent 1px); }
+  .sheet { box-shadow:0 1px 3px #0005,0 14px 37px #0005; }
+  .status.warn { color:#ffb799; }
+  .delete { color:#ffb6ab; }
+  .address { color:#d6e5ff; background:#24354e; }
+}
+@media(max-width:950px){header{padding:0 12px}.workspace{grid-template-columns:151px minmax(0,1fr) 183px}.sidebar{padding:14px 9px}.shape-button{grid-template-columns:34px 1fr;padding:6px 4px;gap:4px;font-size:12px}.shape-button svg{width:34px}.btn{padding:7px 8px}.toolbar{padding:6px}.page-name{display:none}}
+@media(max-width:650px){header{height:auto;min-height:77px;flex-wrap:wrap;padding:10px;gap:8px}.actions{flex-wrap:wrap}.workspace{height:auto;min-height:0;grid-template-columns:1fr;grid-template-rows:auto}.palette{border-right:0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:6px}.palette .section,.palette hr,.palette .hint,.palette details{display:none}.shape-list{grid-column:1/-1;grid-template-columns:repeat(3,1fr)}.palette .full{margin:0}.stage{height:67vh;min-height:340px}.inspector{border-left:0;border-top:1px solid var(--line)}.sheet-wrap{padding:13px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 25 25" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="8" y="1.5" width="9" height="5.8" rx="2.9"/><path d="M12.5 7.3v3m0 0-6 4.2 6 4.2 6-4.2zM12.5 18.7v4m6-8.2h4v7"/></svg></div>
+    <div><h1>Flowchart Editor</h1><p>Схемы по правилам семинара</p></div>
+  </div>
+  <nav class="actions" aria-label="Файл">
+    <button class="btn" id="open">Открыть проект</button>
+    <button class="btn" id="save">Сохранить проект</button>
+    <button class="btn" id="svg-export" title="Скачать векторное изображение">SVG</button>
+    <button class="btn primary" id="print">Печать / PDF</button>
+    <input class="visually-hidden" type="file" id="file" accept=".json,application/json" tabindex="-1" aria-label="Файл проекта">
+  </nav>
+</header>
+<main class="workspace">
+  <aside class="sidebar palette">
+    <h2 class="section">Добавить блок</h2>
+    <div class="shape-list" id="palette"></div>
+    <hr>
+    <button id="connect" class="btn full link-mode" aria-pressed="false">↳ Соединить</button>
+    <button id="new" class="btn full">＋ Чистый лист</button>
+    <p class="hint"><strong>Двойной щелчок</strong> открывает редактирование текста блока.</p>
+    <details class="hint"><summary class="help-summary">Горячие клавиши</summary>D — соединить<br>Esc — отменить прокладку<br>Delete — удалить<br>⌘ / Ctrl + Z — отменить<br>⌘ / Ctrl + Shift + Z — вернуть</details>
+  </aside>
+  <section class="stage" aria-label="Лист схемы">
+    <div class="toolbar">
+      <div class="tools">
+        <button class="btn icon" id="undo" aria-label="Отменить" title="Отменить">↶</button>
+        <button class="btn icon" id="redo" aria-label="Вернуть" title="Вернуть">↷</button>
+        <span class="page-name">Лист A4 · книжный</span>
+      </div>
+      <div class="zoom">
+        <button class="btn icon" id="smaller" aria-label="Уменьшить">−</button>
+        <button class="btn" id="fit" title="Уместить весь лист">Весь лист</button>
+        <button class="btn icon" id="larger" aria-label="Увеличить">+</button>
+      </div>
+    </div>
+    <div class="viewport" id="viewport">
+      <div class="sheet-wrap">
+        <svg class="sheet" id="board" viewBox="0 0 760 1075" aria-label="Блок-схема" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r=".7" fill="#bacdce"/></pattern>
+            <marker id="arrow" markerWidth="8" markerHeight="8" refX="7.5" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#263940"/></marker>
+          </defs>
+          <g id="guides"></g><g id="edges"></g><g id="nodes"></g><g id="overlay"></g>
+        </svg>
+      </div>
+    </div>
+    <div class="status" id="status" role="status"></div>
+  </section>
+  <aside class="sidebar inspector">
+    <h2 class="section" id="inspector-title">Лист</h2>
+    <div id="properties" class="settings"></div>
+  </aside>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const W = 760, H = 1075, BW = 164, BH = 56;
+const DEFAULT_COLS=3, DEFAULT_ROWS=12, MAX_COLS=5, MAX_ROWS=20;
+const ROW_LABELS='ABCDEFGHIKLMNPQRSTUVWXYZ';
+let COLS, ROWS, CELLS, grid;
+const STORE = 'seminar-flowchart-v1';
+const macHost = window.flowchartMac;
+const SIDE = {bottom:[0,1], left:[-1,0], right:[1,0], top:[0,-1]};
+const TYPES = {
+  terminal: {name:'Начало / конец', text:'Начало'},
+  action: {name:'Действие', text:'Действие'},
+  condition: {name:'Условие', text:'Условие?'},
+  io: {name:'Ввод / вывод', text:'Ввод данных'},
+  call: {name:'Подпрограмма', text:'process(input)'},
+  connector: {name:'Соединитель', text:'A'}
+};
+const copy = value => JSON.parse(JSON.stringify(value));
+let state = load();
+useGrid();
+let selection = null, mode = 'select', route = null, drag = null, hover = null;
+let undo = [], redo = [], scale = 1, fitted = true, notice = '', editing = null;
+
+function empty() {
+  return {version:1, nodes:[], edges:[], grid:true, snap:true, side:true, columns:DEFAULT_COLS, rows:DEFAULT_ROWS};
+}
+function example(which) {
+  const model = empty();
+  const layout=makeGrid(model);
+  function block(id,type,text,c,r) {model.nodes.push({id,type,text,x:layout.x[c-1],y:layout.y[r-1]});}
+  function edge(id,from,to,label='',port='bottom',points=[],join=null) {
+    model.edges.push({id,from,to,port,label,points,join});
+  }
+  if (which === 'main') {
+    block('a','terminal','Начало',2,1);
+    block('b','io','Ввод input',2,2);
+    block('c','condition','input != NULL?',2,3);
+    block('d','io','Вывод input',2,4);
+    block('e','call','output =\nprocess(input)',2,5);
+    block('f','io','Вывод output',2,6);
+    block('g','action','Освобождение\nпамяти',2,7);
+    block('h','io','Ввод input',2,8);
+    block('i','terminal','return 0',3,4);
+    edge('ab','a','b'); edge('bc','b','c'); edge('cd','c','d','Да');
+    edge('ci','c','i','Нет','right'); edge('de','d','e'); edge('ef','e','f');
+    edge('fg','f','g'); edge('gh','g','h');
+    edge('hb','h',null,'','bottom',[],{id:'bc',segment:0, t:4/7});
+  } else {
+    block('a','terminal','process(str, out)',2,1);
+    block('b','action','i = 0\nj = 0',2,2);
+    block('c','condition',"str[i] != '\\0'?",2,3);
+    block('d','action','out[j] = str[i]\ni++, j++',2,4);
+    block('e','action',"out[j] = '\\0'",3,4);
+    block('f','terminal','return',3,5);
+    edge('ab','a','b'); edge('bc','b','c'); edge('cd','c','d','Да'); edge('ce','c','e','Нет','right');
+    edge('ef','e','f');
+    edge('db','d',null,'','bottom',[],{id:'bc',segment:0,t:4/7});
+  }
+  return model;
+}
+function limit(v, a, b) {return Math.min(b, Math.max(a,v));}
+function normalized(data) {
+  if (data?.version !== 1 || !Array.isArray(data.nodes) || !Array.isArray(data.edges) ||
+    data.nodes.length > 250 || data.edges.length > 500) throw new Error('Файл не похож на проект редактора.');
+  const validId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(id);
+  const number = (v, max) => Number.isFinite(v) && v >= 0 && v <= max;
+  const ids = new Set(), edgeIds = new Set();
+  const nodes = data.nodes.map(n => {
+    if (!n || !validId(n.id) || ids.has(n.id) || !Object.hasOwn(TYPES,n.type) ||
+      typeof n.text !== 'string' || n.text.length > 160 || !number(n.x,W) || !number(n.y,H))
+      throw new Error('В проекте есть некорректный блок.');
+    ids.add(n.id);
+    return {...n, x:limit(n.x,90,W-90), y:limit(n.y,47,H-34)};
+  });
+  const edges = data.edges.map(e => {
+    if (!e || !validId(e.id) || edgeIds.has(e.id) || !ids.has(e.from) || !['bottom','left','right'].includes(e.port) ||
+      typeof e.label !== 'string' || e.label.length > 24 || !Array.isArray(e.points) || e.points.length > 50 ||
+      !e.points.every(p => Array.isArray(p) && p.length===2 && number(p[0],W) && number(p[1],H)) ||
+      (e.join ? !edgeIds.has(e.join.id) || !number(e.join.t,1) || !Number.isInteger(e.join.segment) || e.join.segment < 0
+        || (e.join.anchor !== undefined && (!Array.isArray(e.join.anchor) || !number(e.join.anchor[0],W) || !number(e.join.anchor[1],H)))
+        : !ids.has(e.to))) throw new Error('В проекте есть некорректное соединение.');
+    edgeIds.add(e.id);
+    // Previous templates stored the left return at a fixed page-wide distance.
+    const oldLoop=e.join?.id==='bc'&&!e.segmentRoute&&(
+      e.id==='hb'&&e.from==='h'&&JSON.stringify(e.points)==='[[380,722],[74,722],[74,218]]' ||
+      e.id==='db'&&e.from==='d'&&JSON.stringify(e.points)==='[[380,386],[74,386],[74,218]]');
+    return {...e,points:oldLoop?[]:e.points,segmentRoute:e.segmentRoute===true};
+  });
+  const dimensions = (v, max, fallback) => Number.isInteger(v) && v >= 1 && v <= max ? v : fallback;
+  return {version:1,nodes,edges,grid:data.grid!==false,snap:data.snap!==false,side:data.side!==false,
+    columns:dimensions(data.columns,MAX_COLS,DEFAULT_COLS),rows:dimensions(data.rows,MAX_ROWS,DEFAULT_ROWS)};
+}
+function makeGrid({columns,rows}) {
+  const pitchX=columns>1?Math.floor(Math.min(210,540/(columns-1))):210;
+  const pitchY=rows>1?Math.floor(Math.min(84,924/(rows-1))):84;
+  const x=Array.from({length:columns},(_,i)=>W/2+(i-(columns-1)/2)*pitchX);
+  const y=Array.from({length:rows},(_,i)=>90+i*pitchY);
+  const factor=Math.min(1,(pitchX-24)/BW,(pitchY-12)/BH);
+  const ordered=[...x].sort((a,b)=>Math.abs(a-W/2)-Math.abs(b-W/2));
+  return {x,y,pitchX,pitchY,factor,cells:ordered.flatMap(col=>y.map(row=>[col,row])),
+    left:Math.max(53,x[0]-BW*factor/2-35),right:Math.min(W-45,x.at(-1)+BW*factor/2+35),
+    bottom:y.at(-1)+Math.min(40,pitchY/2)};
+}
+function useGrid() {
+  grid=makeGrid(state);
+  COLS=grid.x;
+  ROWS=grid.y;
+  CELLS=grid.cells;
+}
+function blockWidth(n) {return (n.type==='connector'?BH:BW)*grid.factor;}
+function blockHeight() {return BH*grid.factor;}
+function load() {
+  try {
+    const raw = macHost ? macHost.initialProject : localStorage.getItem(STORE);
+    if (raw) return normalized(JSON.parse(raw));
+  }
+  catch {}
+  return example('main');
+}
+function saveLocal() {
+  if (macHost) {macHost.send('autosave', JSON.stringify(state)); return;}
+  try {localStorage.setItem(STORE,JSON.stringify(state));}
+  catch {notice='Автосохранение недоступно. Сохрани проект в файл.';}
+}
+function remember() {
+  undo.push(copy(state)); if (undo.length > 70) undo.shift();
+  redo.length = 0;
+}
+function change(fn) {
+  remember(); fn(); notice=''; saveLocal(); redraw();
+}
+function restore(from,to) {
+  if (!from.length) return;
+  to.push(copy(state)); state=from.pop(); selection=null; stopRoute(); saveLocal(); redraw();
+}
+function replace(model) {
+  change(() => {state=model; selection=null; stopRoute();});
+}
+function id() {return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);}
+function node(id) {return state.nodes.find(n => n.id===id);}
+function edge(id) {return state.edges.find(e => e.id===id);}
+function el(name,attrs={},parent=null) {
+  const item=document.createElementNS(NS,name);
+  for (const [k,v] of Object.entries(attrs)) item.setAttribute(k,v);
+  if (parent) parent.append(item);
+  return item;
+}
+function text(parent,value,attrs) {const result=el('text',attrs,parent); result.textContent=value; return result;}
+function figure(g,type) {
+  const a=BW/2,b=BH/2;
+  if (type==='condition') {el('polygon',{points:`0,${-b} ${a},0 0,${b} ${-a},0`,class:'node-shape'},g); return;}
+  if (type==='io') {el('polygon',{points:`${-a+12},${-b} ${a},${-b} ${a-12},${b} ${-a},${b}`,class:'node-shape'},g); return;}
+  if (type==='connector') {el('circle',{r:BH/2,class:'node-shape'},g);return;}
+  el('rect',{x:-a,y:-b,width:BW,height:BH,rx:type==='terminal'?b:0,class:'node-shape'},g);
+  if (type==='call') for (const x of [-a+10,a-10])
+    el('path',{d:`M${x} ${-b}V${b}`,class:'node-shape'},g);
+}
+function pointAt(n,port,dist=0) {
+  const [dx,dy]=SIDE[port];
+  return [n.x+dx*(blockWidth(n)/2+dist),n.y+dy*(blockHeight()/2+dist)];
+}
+function eq(a,b) {return Math.abs(a[0]-b[0])<.01 && Math.abs(a[1]-b[1])<.01;}
+function simplify(points) {
+  const out=[];
+  for (const b of points) {
+    const a=out.at(-1), p=out.at(-2);
+    if (a && eq(a,b)) continue;
+    if (p && ((p[0]===a[0] && a[0]===b[0] && (a[1]-p[1])*(b[1]-a[1])>=0) ||
+      (p[1]===a[1] && a[1]===b[1] && (a[0]-p[0])*(b[0]-a[0])>=0))) out.pop();
+    out.push(b);
+  }
+  return out;
+}
+function joints(a,b,verticalFirst=false) {
+  return [verticalFirst?[a[0],b[1]]:[b[0],a[1]], b];
+}
+function crossing(points,n, pad=1) {
+  const hw=blockWidth(n)/2+pad, hh=blockHeight()/2+pad;
+  return points.slice(1).some(([x,y],i)=>{
+    const [a,b]=points[i];
+    if (Math.abs(a-x)<.01) return Math.abs(x-n.x)<hw &&
+      Math.max(y,b)>n.y-hh && Math.min(y,b)<n.y+hh;
+    return Math.abs(y-n.y)<hh && Math.max(x,a)>n.x-hw && Math.min(x,a)<n.x+hw;
+  });
+}
+function autoRoute(a,b,from,to,port) {
+  const mid=(a[1]+b[1])/2;
+  const sidePositions=[74, W-65, a[0]-104,a[0]+104,b[0]-105,b[0]+105]
+    .filter(x=>x>=48&&x<=W-36);
+  const candidates=[
+    [a,[b[0],a[1]],b],
+    [a,[a[0],b[1]],b],
+    [a,[a[0],mid],[b[0],mid],b],
+    ...sidePositions.map(x=>[a,[x,a[1]],[x,b[1]],b])
+  ];
+  const score=p=>{
+    const cells=state.nodes.filter(n=>crossing(p,n,7)).length;
+    let distance=0;
+    for (let i=1;i<p.length;i++) distance+=Math.abs(p[i][0]-p[i-1][0])+Math.abs(p[i][1]-p[i-1][1]);
+    const backwards = p.length>1 && ((port==='left'&&p[1][0]>a[0])||(port==='right'&&p[1][0]<a[0]));
+    return cells*10000 + (backwards?150:0) + distance + p.length*12;
+  };
+  if (from?.id===to?.id && from) return [a,[from.x-108,a[1]],[from.x-108,b[1]],b];
+  return candidates.map(simplify).sort((p,q)=>score(p)-score(q))[0];
+}
+function lead(from,port,to) {
+  if (!to) return 16;
+  const gap=pointAt(to,'top')[1]-pointAt(from,port)[1];
+  return gap>=0?Math.min(16,gap/2):16;
+}
+function paths() {
+  const baseline=buildPaths();
+  return buildPaths(baseline);
+}
+function arrivalY(e,[x,y],startY,baseline) {
+  let clear=startY;
+  for (const other of state.edges) {
+    if (other.id===e.id||other.to===e.to||other.join?.id===e.id) continue;
+    const points=baseline.get(other.id)??[];
+    for (let i=1;i<points.length;i++) {
+      const [a,b]=[points[i-1],points[i]];
+      const high=Math.max(a[1],b[1]), low=Math.min(a[1],b[1]);
+      if (x>=Math.min(a[0],b[0])&&x<=Math.max(a[0],b[0])&&high>=startY&&low<y)
+        clear=Math.max(clear,high+5);
+    }
+  }
+  return clear<=y-5?clear:startY;
+}
+function buildPaths(baseline=null) {
+  const cache=new Map();
+  for (const e of state.edges) {
+    const from=node(e.from);
+    if (!from) continue;
+    const port=effectivePort(e);
+    const start=pointAt(from,port);
+    const to=e.to&&node(e.to);
+    const distance=lead(from,port,to);
+    const a=pointAt(from,port,port==='bottom'?distance:16);
+    const target=e.join ? cache.get(e.join.id) : null;
+    let b,end,joinAxis;
+    if (to) {
+      end=pointAt(to,'top');
+      b=pointAt(to,'top',distance);
+      if (baseline&&!e.points.length&&baseline.get(e.id)?.length>2)
+        b[1]=arrivalY(e,end,b[1],baseline);
+    } else if (target?.length>1) {
+      const match=e.join.anchor?nearestOn(target,e.join.anchor):e.join;
+      const i=limit(match.segment,0,target.length-2);
+      const left=target[i],right=target[i+1];
+      end=match.point??
+        [left[0]+(right[0]-left[0])*match.t,left[1]+(right[1]-left[1])*match.t];
+      b=end;
+      joinAxis=left[0]===right[0]?'horizontal':'vertical';
+    } else continue;
+    if (e.segmentRoute&&e.points.length) {
+      cache.set(e.id,segmentPath(start,end,e.points,port,joinAxis));
+    } else {
+      const p=e.points.length?manual(a,b,e.points,port,joinAxis):autoRoute(a,b,from,to,port);
+      cache.set(e.id,simplify([start,...p,end]));
+    }
+  }
+  return cache;
+}
+function effectivePort(e) {return state.side&&node(e.from)?.type==='condition'?e.port:'bottom';}
+function manual(start,end,points,port,joinAxis) {
+  const p=[start];
+  const via=points.map(pair=>pair.slice());
+  const last=via.at(-1);
+  if (joinAxis && last) {
+    const k=joinAxis==='horizontal'?1:0;
+    if (Math.abs(last[k]-end[k])<7) last[k]=end[k];
+  }
+  for (const [i,next] of [...via,end].entries()) {
+    const a=p.at(-1), prior=p.at(-2);
+    let vertical;
+    if (i===via.length&&joinAxis) vertical=joinAxis==='horizontal';
+    else if (i===0) vertical=port==='bottom'?next[1]>=a[1]:
+      (port==='left'?next[0]>a[0]:next[0]<a[0]);
+    else vertical=prior?prior[0]!==a[0]:false;
+    p.push(...joints(a,next,vertical));
+    const simple=simplify(p);
+    p.splice(0,p.length,...simple);
+  }
+  return p;
+}
+function segmentPath(start,end,points,port,joinAxis) {
+  const vertices=points.map(p=>p.slice());
+  const first=vertices[0], last=vertices.at(-1);
+  if (port==='bottom') {
+    first[0]=start[0]; first[1]=Math.max(start[1]+1,first[1]);
+  } else {
+    first[1]=start[1];
+    first[0]=port==='left'?Math.min(start[0]-1,first[0]):Math.max(start[0]+1,first[0]);
+  }
+  if (joinAxis==='horizontal') last[1]=end[1];
+  else {
+    last[0]=end[0];
+    if (!joinAxis) last[1]=Math.min(end[1]-1,last[1]);
+  }
+  return manual(start,end,vertices,port,joinAxis);
+}
+function shiftSegment(points,index,axis,offset) {
+  const a=points[index], b=points[index+1], along=1-axis;
+  const length=b[along]-a[along];
+  const padding=Math.sign(length)*Math.min(14,Math.abs(length)/4);
+  const first=index===0,last=index===points.length-2;
+  const start=a.slice(),end=b.slice();
+  if (first) start[along]+=padding;
+  if (last) end[along]-=padding;
+  const movedStart=start.slice(),movedEnd=end.slice();
+  movedStart[axis]+=offset; movedEnd[axis]+=offset;
+  return simplify([
+    ...points.slice(0,index),
+    ...(first?[a,start]:[]),movedStart,movedEnd,...(last?[end,b]:[]),
+    ...points.slice(index+2)
+  ]);
+}
+function dPath(p) {return p.map(([x,y],i)=>`${i?'L':'M'}${x} ${y}`).join(' ');}
+function needsTip(p) {return p.some((a,i)=>i>0&&(a[0]<p[i-1][0]-.01||a[1]<p[i-1][1]-.01));}
+function nearestOn(p,xy) {
+  let best=null;
+  for (let i=0;i<p.length-1;i++) {
+    const [a,b]=[p[i],p[i+1]], dx=b[0]-a[0],dy=b[1]-a[1];
+    const t=limit(((xy[0]-a[0])*dx+(xy[1]-a[1])*dy)/(dx*dx+dy*dy || 1),0,1);
+    const point=[a[0]+dx*t,a[1]+dy*t], dist=Math.hypot(point[0]-xy[0],point[1]-xy[1]);
+    if (!best || dist<best.dist) best={point, dist, segment:i,t};
+  }
+  return best;
+}
+function plotAddress(parent) {
+  for (const [i,x] of COLS.entries()) text(parent,i+1,{x,y:35,'text-anchor':'middle',class:'address-label'});
+  for (const [i,y] of ROWS.entries()) text(parent,ROW_LABELS[i],{x:grid.left-24,y:y+6,'text-anchor':'middle',class:'address-label'});
+}
+function labelLines(n) {
+  const max=n.type==='connector'?4:(n.type==='condition'?17:21);
+  const rows=[];
+  for (const line of n.text.split('\n')) {
+    let s=line;
+    while (s.length>max) {
+      const i=s.lastIndexOf(' ',max);
+      const k=i>max*.55?i:max;
+      rows.push(s.slice(0,k)); s=s.slice(k).trimStart();
+    }
+    rows.push(s);
+  }
+  if (rows.length>3) return [...rows.slice(0,2),rows[2].slice(0,-1)+'…'];
+  return rows;
+}
+function drawNode(parent,n,interactive=true) {
+  const selected=interactive&&selection?.kind==='node'&&selection.id===n.id;
+  const g=el('g',{transform:`translate(${n.x} ${n.y}) scale(${grid.factor})`,class:`node${selected?' selected':''}`},parent);
+  if (interactive) {
+    g.dataset.node=n.id;
+    g.setAttribute('role','button');
+    g.setAttribute('tabindex','0'); g.setAttribute('aria-label',n.text || TYPES[n.type].name);
+  }
+  figure(g,n.type);
+  const rows=labelLines(n), small=rows.length>2||n.type==='condition'||n.type==='connector';
+  const font=small?14:17, dy=small?14:18;
+  for (const [i,row] of rows.entries()) {
+    const attrs={x:0,y:(i-(rows.length-1)/2)*dy+font*.34,'text-anchor':'middle',class:`node-text${small?' small':''}`};
+    const maxWidth=n.type==='connector'?43:n.type==='condition'?(rows.length===1?134:103):n.type==='io'?131:142;
+    if (row && row.length*font*.58>maxWidth) {attrs.textLength=maxWidth;attrs.lengthAdjust='spacingAndGlyphs';}
+    text(g,row,attrs);
+  }
+}
+function drawEdge(parent,e,points,interactive=true) {
+  if (!points||points.length<2) return;
+  const d=dPath(points), selected=interactive&&selection?.kind==='edge'&&selection.id===e.id;
+  el('path',{d,class:`edge${selected?' selection':''}`,...(needsTip(points)?{'marker-end':'url(#arrow)'}:{})},parent);
+  if (interactive) {
+    el('path',{d,class:'edge-hit','data-edge':e.id,tabindex:0,role:'button','aria-label':e.label?'Линия: '+e.label:'Линия'},parent);
+  }
+  if (!e.label) return;
+  const bend=points.length>2&&points[0][0]===points[1][0]&&Math.abs(points[1][1]-points[0][1])<24&&
+    Math.abs(points[2][0]-points[1][0])>=22;
+  const [a,b]=bend?points.slice(1,3):points;
+  const horizontal=Math.abs(a[1]-b[1])<.01;
+  const onLeft=!horizontal&&node(e.from)?.type==='condition';
+  const x=horizontal?(a[0]+b[0])/2:a[0]+(onLeft?-9:9);
+  const y=horizontal?a[1]-8:a[1]+limit(Math.abs(a[1]-b[1])*.61,13,27)*(b[1]>=a[1]?1:-1);
+  text(parent,e.label,{x,y,'text-anchor':horizontal?'middle':onLeft?'end':'start',class:'edge-label'});
+}
+function drawBoard() {
+  $('guides').replaceChildren(); $('edges').replaceChildren(); $('nodes').replaceChildren();
+  if (state.snap) {
+    const guides=$('guides');
+    el('rect',{x:grid.left,y:49,width:grid.right-grid.left,height:grid.bottom-49,
+      fill:'url(#dots)',opacity:'.48','pointer-events':'none'},guides);
+    const lines=COLS.map(x=>`M${x} 49V${grid.bottom}`).concat(ROWS.map(y=>`M${grid.left} ${y}H${grid.right}`));
+    el('path',{d:lines.join(' '),fill:'none',stroke:'#cdd6e2','stroke-width':'.9',
+      'stroke-dasharray':'4 5','pointer-events':'none'},guides);
+    if (drag?.cell) {
+      const [x,y]=drag.cell;
+      const width=BW*grid.factor, height=BH*grid.factor;
+      el('rect',{x:x-width/2-6,y:y-height/2-5,width:width+12,height:height+10,rx:6,
+        fill:drag.blocked?'#fceae6':'#e8f1ff',stroke:drag.blocked?'#a84437':'#5484c8',
+        'stroke-dasharray':'5 3','pointer-events':'none'},guides);
+    }
+  }
+  if (state.grid) plotAddress($('guides'));
+  const p=paths();
+  for (const e of state.edges) drawEdge($('edges'),e,p.get(e.id));
+  for (const n of state.nodes) drawNode($('nodes'),n);
+  drawOverlay(p);
+}
+function drawOverlay(cache=paths()) {
+  $('overlay').replaceChildren();
+  if (mode==='select'&&selection?.kind==='edge') {
+    const points=cache.get(selection.id)??[];
+    const size=12;
+    for (let i=1;i<points.length;i++) {
+      const [a,b]=[points[i-1],points[i]];
+      if (Math.hypot(a[0]-b[0],a[1]-b[1])<8) continue;
+      const vertical=a[0]===b[0];
+      const handle=el('rect',{x:(a[0]+b[0]-size)/2,y:(a[1]+b[1]-size)/2,
+        width:size,height:size,rx:3,class:`line-handle${vertical?' vertical':''}`,'data-segment':i-1},$('overlay'));
+      el('title',{},handle).textContent=vertical?'Перетащить влево или вправо':'Перетащить вверх или вниз';
+    }
+    return;
+  }
+  if (mode!=='link') return;
+  if (!route) {
+    for (const n of state.nodes) {
+      const ports=n.type==='condition'&&state.side?['bottom','left','right']:['bottom'];
+      for (const port of ports) {
+        const [x,y]=pointAt(n,port);
+        el('circle',{cx:x,cy:y,r:6,class:'port','data-port':port,'data-owner':n.id},$('overlay'));
+      }
+    }
+    return;
+  }
+  if (!hover) return;
+  const n=node(route.from);
+  if (!n) return;
+  const port=effectivePort(route), distance=lead(n,port,hover.node);
+  const start=pointAt(n,port), a=pointAt(n,port,port==='bottom'?distance:16);
+  let end=hover.point, approach=end;
+  if (hover.node) {
+    end=pointAt(hover.node,'top');
+    approach=pointAt(hover.node,'top',distance);
+  }
+  const p=route.points.length?manual(a,approach,route.points,port,hover.joinAxis):autoRoute(a,approach,n,hover.node,port);
+  const d=dPath(simplify([start,...p,end]));
+  el('path',{d,class:'edge preview'},$('overlay'));
+  for (const [x,y] of [...route.points,end]) el('circle',{cx:x,cy:y,r:4,class:'point'},$('overlay'));
+}
+function control(tag,attrs,parent,label) {
+  const input=document.createElement(tag);
+  Object.assign(input,attrs);
+  if (label!==undefined) input.textContent=label;
+  parent.append(input);
+  return input;
+}
+function caption(parent,label,forId) {control('label',{className:'caption',htmlFor:forId},parent,label);}
+function option(parent,caption,checked,fn) {
+  const label=control('label',{className:'choice'},parent);
+  const checkbox=control('input',{type:'checkbox',checked},label);
+  checkbox.addEventListener('change',()=>change(()=>fn(checkbox.checked)));
+  control('span',{},label,caption);
+}
+function uiButton(parent,label,fn,classes='btn') {
+  const b=control('button',{type:'button',className:classes},parent,label);
+  b.addEventListener('click',fn);
+  return b;
+}
+function hint(parent,label) {control('p',{className:'hint'},parent,label);}
+function updateText(input,object,key) {
+  input.value=object[key];
+  input.addEventListener('focus',()=>{editing=null;});
+  input.addEventListener('blur',()=>{editing=null;});
+  input.addEventListener('input',()=>{
+    if (editing!==input) {remember(); editing=input;}
+    object[key]=input.value; notice=''; saveLocal(); drawBoard(); updateStatus();
+  });
+}
+function relocateFocus(previous) {
+  if (!previous) return;
+  const target=Array.from($('board').querySelectorAll('[data-node],[data-edge]'))
+    .find(e=>e.dataset.node===previous.id&&previous.kind==='node'||e.dataset.edge===previous.id&&previous.kind==='edge');
+  if (target) target.focus({preventScroll:true});
+}
+function renderProperties() {
+  const panel=$('properties');
+  panel.replaceChildren();
+  $('inspector-title').textContent=route?'Прокладка линии':'Лист';
+  if (route) {
+    hint(panel,'Щёлкни по блоку или существующей линии, чтобы закончить. Для изгиба щёлкни по свободному месту на листе.');
+    if (route.points.length) uiButton(panel,'Убрать последний поворот',()=>{
+      route.points.pop(); drawOverlay(); renderProperties(); updateStatus();
+    },'btn full');
+    uiButton(panel,'Отменить прокладку',()=>{stopRoute();redraw();},'btn full');
+    return;
+  }
+  const n=selection?.kind==='node'&&node(selection.id);
+  const e=selection?.kind==='edge'&&edge(selection.id);
+  if (n) {
+    $('inspector-title').textContent=TYPES[n.type].name;
+    const address=gridAddress([n.x,n.y]);
+    if (state.snap) {
+      caption(panel,'Ячейка на листе','node-cell');
+      const picker=control('select',{id:'node-cell'},panel);
+      if (!address) control('option',{value:'',disabled:true},picker,'Вне сетки');
+      for (const y of ROWS) for (const x of COLS) {
+        const name=gridAddress([x,y]);
+        control('option',{value:name,disabled:name!==address&&!cellFree([x,y],n.id)},picker,name);
+      }
+      picker.value=address;
+      picker.addEventListener('change',()=>{
+        const cell=CELLS.find(p=>gridAddress(p)===picker.value);
+        if (cell && cellFree(cell,n.id)) change(()=>{[n.x,n.y]=cell;});
+      });
+    } else if (address) control('div',{className:'address'},panel,address);
+    caption(panel,'Текст блока','node-value');
+    const input=control('textarea',{id:'node-value',maxLength:160,spellcheck:false},panel);
+    updateText(input,n,'text');
+    const rows=labelLines(n);
+    hint(panel,rows.at(-1).endsWith('…')?'Сократи текст, чтобы он полностью поместился в блоке.':'Для второй строки нажми Enter.');
+    caption(panel,'Форма','node-type');
+    const type=control('select',{id:'node-type'},panel);
+    for (const [key,item] of Object.entries(TYPES)) control('option',{value:key},type,item.name);
+    type.value=n.type;
+    type.addEventListener('change',()=>change(()=>{n.type=type.value;}));
+    uiButton(panel,'Соединить с…',()=>begin(n.id,'bottom'),'btn full');
+    uiButton(panel,'Удалить блок',remove,'btn full delete');
+    return;
+  }
+  if (e) {
+    $('inspector-title').textContent='Соединение';
+    caption(panel,'Подпись','edge-value');
+    const input=control('input',{id:'edge-value',type:'text',maxLength:24,placeholder:'Например, Да'},panel);
+    updateText(input,e,'label');
+    if (state.side&&node(e.from)?.type==='condition') {
+      caption(panel,'Выход из ромба','edge-port');
+      const port=control('select',{id:'edge-port'},panel);
+      for (const [k,label] of [['bottom','Снизу'],['left','Слева'],['right','Справа']]) control('option',{value:k},port,label);
+      port.value=e.port;
+      port.addEventListener('change',()=>change(()=>{e.port=port.value;}));
+    }
+    const labelChoices=control('div',{className:'arrow-options'},panel);
+    for (const label of ['Да','Нет','Без подписи']) uiButton(labelChoices,label,()=>{
+      change(()=>{e.label=label==='Без подписи'?'':label;});
+    });
+    hint(panel,'Перетаскивай квадратные маркеры, чтобы двигать участки линии.');
+    uiButton(panel,'Переложить линию',()=>begin(e.from,e.port,e),'btn full');
+    if (e.points.length) uiButton(panel,'Автоматический маршрут',()=>change(()=>{
+      e.points=[]; e.segmentRoute=false;
+    }),'btn full');
+    uiButton(panel,'Удалить линию',remove,'btn full delete');
+    hint(panel,'Наконечник появляется, если хотя бы один участок идёт влево или вверх.');
+    return;
+  }
+  if (mode==='link') {
+    $('inspector-title').textContent='Начало линии';
+    hint(panel,'Выбери выход блока. Круглые точки показывают, откуда можно начать линию.');
+    return;
+  }
+  const form=control('form',{className:'grid-controls'},panel);
+  function dimension(label,id,value,max) {
+    const field=control('div',{},form);
+    caption(field,label,id);
+    return control('input',{id,type:'number',min:1,max,step:1,value,required:true},field);
+  }
+  const columns=dimension('Столбцы','grid-columns',state.columns,MAX_COLS);
+  const rows=dimension('Строки','grid-rows',state.rows,MAX_ROWS);
+  control('button',{className:'btn',type:'submit'},form,'Применить размер');
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    resizeGrid(columns.valueAsNumber,rows.valueAsNumber);
+  });
+  option(panel,'Буквы и номера на листе',state.grid,checked=>{state.grid=checked;});
+  option(panel,'Строгая привязка к сетке',state.snap,checked=>{state.snap=checked;});
+  const align=uiButton(panel,'Выровнять все блоки',alignBlocks,'btn full');
+  align.disabled=!state.nodes.length;
+  hint(panel,'В режиме строгой привязки центр блока встаёт в ячейку. В каждой ячейке помещается один блок.');
+  option(panel,'Боковые выходы из ромба',state.side,checked=>{state.side=checked;});
+  hint(panel,'У остальных блоков выход снизу. Линия входит в следующий блок сверху. Наконечник нужен при движении влево или вверх.');
+  control('hr',{},panel);
+  control('h3',{className:'section'},panel,'Примеры');
+  const list=control('div',{className:'examples'},panel);
+  uiButton(list,'Цикл в main',()=>replace(example('main')));
+  uiButton(list,'Копирование строки',()=>replace(example('process')));
+  hint(panel,'Примеры можно редактировать. Название листа при печати не выводится.');
+}
+function stopRoute() {route=null; hover=null; mode='select';}
+function begin(from,port,existing=null) {
+  selection=null; mode='link'; route={from,port,points:[],existing};
+  hover=null; redraw();
+}
+function toggleMode() {
+  if (mode==='link') stopRoute();
+  else {mode='link'; selection=null;}
+  redraw();
+}
+function updateStatus() {
+  $('undo').disabled=!undo.length;
+  $('redo').disabled=!redo.length;
+  $('save').disabled=false;
+  for (const key of ['print','svg-export']) $(key).disabled=!state.nodes.length;
+  $('connect').classList.toggle('active',mode==='link');
+  $('connect').setAttribute('aria-pressed',String(mode==='link'));
+  document.body.classList.toggle('linking',mode==='link');
+  const cache=paths();
+  const current=selection?.kind==='edge'&&cache.get(selection.id);
+  const crossed=state.edges.some(e=> {
+    const points=cache.get(e.id);
+    return points&&state.nodes.some(n=>n.id!==e.from&&n.id!==e.to&&crossing(points,n,0));
+  });
+  const crowded=state.nodes.some((a,i)=>state.nodes.slice(i+1).some(b=>
+    Math.abs(a.x-b.x)<(blockWidth(a)+blockWidth(b))/2&&Math.abs(a.y-b.y)<blockHeight()));
+  const message=notice || (route?'Щёлкни по листу для поворота, по блоку или линии — для завершения.':
+    mode==='link'?'Выбери точку выхода или щёлкни по блоку, чтобы начать снизу.':
+    drag?.blocked?`Ячейка ${gridAddress(drag.cell)} занята.`:
+    drag?.cell?`Ячейка ${gridAddress(drag.cell)}`:
+    crowded?'Блоки перекрываются. Раздвинь их, чтобы сохранить читаемость.':
+    crossed?'Линия проходит через блок. Выбери линию и нажми «Переложить линию».':
+    current?(needsTip(current)?'Есть ход влево или вверх. Наконечник добавлен.':'Все участки идут вниз или вправо. Наконечник не нужен.'):
+    `Блоков: ${state.nodes.length} · Линий: ${state.edges.length} · A4`);
+  $('status').textContent=message;
+  $('status').classList.toggle('warn',!notice&&mode==='select'&&(drag?.blocked||crowded||crossed));
+}
+function redraw() {useGrid(); drawBoard(); renderProperties(); updateStatus();}
+function choose(kind,id,keyboard=false) {
+  selection=id?{kind,id}:null; notice=''; redraw();
+  if (keyboard) relocateFocus(selection);
+}
+function gridAddress([x,y]) {
+  const c=COLS.indexOf(x), r=ROWS.indexOf(y);
+  return c>=0&&r>=0?`${ROW_LABELS[r]}${c+1}`:'';
+}
+function distanceTo(a,b) {return (a[0]-b[0])**2+(a[1]-b[1])**2;}
+function nearestCell(point,cells=CELLS) {
+  return cells.reduce((best,c)=>!best||distanceTo(point,c)<distanceTo(point,best)?c:best,null);
+}
+function cellFree([x,y],ignored) {
+  return state.nodes.every(n=>n.id===ignored||Math.abs(n.x-x)>=(blockWidth(n)+BW*grid.factor)/2||
+    Math.abs(n.y-y)>=blockHeight());
+}
+function distributeBlocks(cells, preferred) {
+  const available=new Set(cells);
+  const moves=new Map();
+  for (const n of state.nodes) {
+    const target=preferred.get(n.id);
+    const exact=cells.find(c=>eq(c,target));
+    if (exact&&available.delete(exact)) moves.set(n.id,exact);
+  }
+  for (const n of state.nodes) {
+    if (moves.has(n.id)) continue;
+    const slot=nearestCell(preferred.get(n.id),[...available]);
+    moves.set(n.id,slot);
+    available.delete(slot);
+  }
+  return moves;
+}
+function applyPositions(moves) {
+  for (const n of state.nodes) [n.x,n.y]=moves.get(n.id);
+}
+function alignBlocks() {
+  if (state.nodes.length>CELLS.length) {
+    notice=`В сетке ${CELLS.length} ячеек. Чтобы выровнять схему, оставь не больше ${CELLS.length} блоков.`;
+    updateStatus(); return;
+  }
+  const moves=distributeBlocks(CELLS,new Map(state.nodes.map(n=>[n.id,[n.x,n.y]])));
+  if (!state.nodes.every(n=>eq([n.x,n.y],moves.get(n.id)))) change(()=>applyPositions(moves));
+  notice='Блоки выровнены по сетке.'; updateStatus();
+}
+function gridShift(axis,newCount,coordinate) {
+  if (axis.length<=newCount||!state.nodes.length) return 0;
+  const occupied=state.nodes.map(n=>axis.indexOf(axis.reduce((best,value)=>
+    Math.abs(coordinate(n)-value)<Math.abs(coordinate(n)-best)?value:best)));
+  return Math.min(Math.min(...occupied),Math.max(0,Math.max(...occupied)-newCount+1));
+}
+function resizeGrid(columns,rows) {
+  if (!Number.isInteger(columns)||columns<1||columns>MAX_COLS||
+      !Number.isInteger(rows)||rows<1||rows>MAX_ROWS) return;
+  if (columns===state.columns&&rows===state.rows) return;
+  if (columns*rows<state.nodes.length) {
+    notice=`В сетке ${columns*rows} ячеек, а на листе ${state.nodes.length} блоков. Увеличь число строк или столбцов.`;
+    updateStatus(); return;
+  }
+  const next=makeGrid({columns,rows});
+  const oldX=COLS[gridShift(COLS,columns,n=>n.x)], oldY=ROWS[gridShift(ROWS,rows,n=>n.y)];
+  const point=([x,y])=>[next.x[0]+(x-oldX)*next.pitchX/grid.pitchX,next.y[0]+(y-oldY)*next.pitchY/grid.pitchY];
+  const positions=distributeBlocks(next.cells,new Map(state.nodes.map(n=>[n.id,point([n.x,n.y])])));
+  const routePointOnSheet=p=>{
+    const [x,y]=point(p);
+    return [limit(x,0,W),limit(y,0,H)];
+  };
+  change(()=>{
+    applyPositions(positions);
+    for (const e of state.edges) {
+      e.points=e.points.map(routePointOnSheet);
+      if (e.join?.anchor) e.join.anchor=routePointOnSheet(e.join.anchor);
+    }
+    state.columns=columns;
+    state.rows=rows;
+  });
+}
+function add(type) {
+  const before=selection?.kind==='node'&&node(selection.id);
+  const preferred=before?[before.x,before.y+grid.pitchY]:CELLS[0];
+  const positions=state.snap?[nearestCell(preferred),...CELLS]:[preferred,...CELLS];
+  const free=positions.find(p=>p[1]<=H-34&&cellFree(p));
+  if (!free&&state.snap) {
+    notice='Нет свободной ячейки. Освободи место или отключи строгую привязку.';
+    updateStatus(); return;
+  }
+  const [x,y]=free||preferred;
+  const n={id:id(),type,text:TYPES[type].text,x:limit(x,90,W-90),y:limit(y,47,H-34)};
+  change(()=>{state.nodes.push(n); stopRoute(); selection={kind:'node',id:n.id};});
+  const view=$('viewport').getBoundingClientRect(), board=$('board').getBoundingClientRect();
+  const py=board.top+n.y*scale;
+  if (py<view.top+30||py>view.bottom-30) $('viewport').scrollTop+=py-(view.top+view.height/2);
+}
+function remove() {
+  if (!selection || mode!=='select') return;
+  change(()=>{
+    const gone=new Set();
+    if (selection.kind==='node') state.nodes=state.nodes.filter(n=>n.id!==selection.id);
+    state.edges=state.edges.filter(e=>{
+      const discard=selection.kind==='edge'?e.id===selection.id:e.from===selection.id||e.to===selection.id;
+      if (discard||gone.has(e.join?.id)) {gone.add(e.id); return false;}
+      return true;
+    });
+    selection=null;
+  });
+}
+function sheetPoint(event) {
+  const rect=$('board').getBoundingClientRect();
+  return [(event.clientX-rect.left)/rect.width*W,(event.clientY-rect.top)/rect.height*H];
+}
+function routePoint([x,y]) {
+  const round=value=>state.snap?Math.round(value/10)*10:Math.round(value);
+  return [limit(round(x),40,W-20),limit(round(y),42,H-20)];
+}
+function hit(event,p) {
+  const target=event.target, n=target.closest('[data-node]');
+  if (n) return {node:node(n.dataset.node),point:p};
+  const path=target.closest('[data-edge]');
+  if (path) {
+    const edgeId=path.dataset.edge;
+    const geometry=paths().get(edgeId);
+    if (geometry?.length>1 && (!route?.existing || state.edges.indexOf(edge(edgeId))<state.edges.indexOf(route.existing))) {
+      const location=nearestOn(geometry,p);
+      const [a,b]=geometry.slice(location.segment,location.segment+2);
+      return {join:{id:edgeId,...location},point:location.point,joinAxis:a[0]===b[0]?'horizontal':'vertical'};
+    }
+  }
+  return {point:routePoint(p)};
+}
+function finish(target) {
+  const old=route.existing;
+  const joined=target.join;
+  const n=node(route.from);
+  if (!target.node&&!joined) return;
+  const label=old?.label??(n.type==='condition'?
+    (state.edges.some(e=>e.from===n.id&&e.label==='Да')?'Нет':'Да'):'');
+  const join=joined?{id:joined.id,segment:joined.segment,t:joined.t,anchor:joined.point}:null;
+  const data={id:old?.id||id(),from:route.from,port:route.port,to:target.node?.id??null,points:route.points.slice(),label,join};
+  change(()=>{
+    if (old) state.edges[state.edges.indexOf(old)]=data;
+    else state.edges.push(data);
+    stopRoute(); selection={kind:'edge',id:data.id};
+  });
+}
+function fit(custom) {
+  const view=$('viewport');
+  if (custom!==undefined) {fitted=false; scale=limit(custom,.25,1.9);}
+  else if (fitted) scale=Math.max(.25,Math.min(.95,(view.clientWidth-44)/W,(view.clientHeight-44)/H));
+  $('board').style.width=`${W*scale}px`;
+  $('board').style.height=`${H*scale}px`;
+}
+function focusNodeText() {
+  $('node-value')?.focus();
+  $('node-value')?.select();
+}
+function eventId(event,kind) {return event.target.closest(`[data-${kind}]`)?.dataset[kind];}
+$('board').addEventListener('pointerdown',event=>{
+  if (event.button!==0) return;
+  const n=eventId(event,'node'), e=eventId(event,'edge'), p=sheetPoint(event);
+  if (mode==='link') {
+    event.preventDefault();
+    if (!route) {
+      const port=event.target.closest('[data-port]');
+      if (port) begin(port.dataset.owner,port.dataset.port);
+      else if (n) begin(n,'bottom');
+      return;
+    }
+    const destination=hit(event,p);
+    if (destination.node||destination.join) finish(destination);
+    else if (route.points.length<50 && (!route.points.length||!eq(route.points.at(-1),destination.point))) {
+      route.points.push(destination.point); hover=destination; drawOverlay(); renderProperties(); updateStatus();
+    }
+    return;
+  }
+  const handle=event.target.closest('[data-segment]');
+  if (handle&&selection?.kind==='edge') {
+    const cache=paths(), active=edge(selection.id), points=cache.get(active.id);
+    const index=Number(handle.dataset.segment), [a,b]=points.slice(index,index+2);
+    drag={line:active,points,index,axis:a[0]===b[0]?0:1,mouse:p,changed:false,pointer:event.pointerId,cache};
+    $('board').setPointerCapture(event.pointerId);
+    event.preventDefault();
+    return;
+  }
+  if (!n) {choose(e?'edge':null,e);return;}
+  const active=node(n);
+  choose('node',n);
+  drag={node:active,mouse:p,x:active.x,y:active.y,changed:false,pointer:event.pointerId};
+  $('board').setPointerCapture(event.pointerId);
+});
+$('board').addEventListener('pointermove',event=>{
+  const p=sheetPoint(event);
+  if (route) {hover=hit(event,p); drawOverlay(); return;}
+  if (!drag||drag.pointer!==event.pointerId) return;
+  const dx=p[0]-drag.mouse[0],dy=p[1]-drag.mouse[1];
+  if (!drag.changed&&Math.hypot(dx,dy)<5) return;
+  if (drag.line) {
+    const axis=drag.axis, base=drag.points[drag.index][axis], delta=axis===0?dx:dy;
+    const step=state.snap&&!event.altKey?10:1;
+    const offset=limit(base+Math.round(delta/step)*step,12,(axis===0?W:H)-12)-base;
+    if (!drag.changed&&!offset) return;
+    if (!drag.changed) {
+      remember(); drag.changed=true;
+      for (const follower of state.edges) {
+        if (follower.join?.id===drag.line.id&&!follower.join.anchor)
+          follower.join.anchor=drag.cache.get(follower.id)?.at(-1);
+      }
+    }
+    drag.line.points=shiftSegment(drag.points,drag.index,axis,offset).slice(1,-1);
+    drag.line.segmentRoute=drag.line.points.length>0;
+    drawBoard(); updateStatus();
+    return;
+  }
+  const destination=[drag.x+dx,drag.y+dy];
+  drag.cell=state.snap?nearestCell(destination):null;
+  drag.blocked=Boolean(drag.cell&&!cellFree(drag.cell,drag.node.id));
+  const [x,y]=drag.cell??[limit(Math.round(destination[0]),90,W-90),limit(Math.round(destination[1]),47,H-34)];
+  if (!drag.blocked&&!eq([drag.node.x,drag.node.y],[x,y])) {
+    if (!drag.changed) {remember(); drag.changed=true;}
+    drag.node.x=x; drag.node.y=y;
+  }
+  drawBoard(); updateStatus();
+});
+function stopDrag(event) {
+  if (!drag||drag.pointer!==event.pointerId) return;
+  const blocked=drag.blocked?gridAddress(drag.cell):null;
+  const moved=drag.changed;
+  drag=null;
+  if (moved) {saveLocal(); renderProperties();}
+  if (blocked) notice=`Ячейка ${blocked} занята. Блок остался в последней свободной позиции.`;
+  drawBoard(); updateStatus();
+}
+$('board').addEventListener('pointerup',stopDrag);
+$('board').addEventListener('pointercancel',stopDrag);
+$('board').addEventListener('dblclick',event=>{
+  if (mode==='select'&&(eventId(event,'node')||
+    (event.target===$('board')&&selection?.kind==='node'))) focusNodeText();
+});
+$('board').addEventListener('keydown',event=>{
+  if (!['Enter',' '].includes(event.key)) return;
+  const n=eventId(event,'node'),e=eventId(event,'edge');
+  if (!n&&!e) return;
+  event.preventDefault();
+  if (mode==='link'&&n) {if (route) finish({node:node(n)}); else begin(n,'bottom');}
+  else if (!route) choose(n?'node':'edge',n||e,true);
+});
+
+const EXPORT_STYLE=`
+.node-shape{fill:#fff;stroke:#16567d;stroke-width:2}
+.node-text{font:17px Arial,sans-serif;fill:#17272f}
+.node-text.small{font-size:14px}
+.edge{fill:none;stroke:#263940;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.edge-label{font:15px Arial,sans-serif;fill:#21343d;stroke:#fff;stroke-width:4;paint-order:stroke}
+.address-label{font:600 17px Arial,sans-serif;fill:#405565}`;
+function svgContent() {
+  const sheet=el('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H});
+  el('style',{},sheet).textContent=EXPORT_STYLE;
+  const defs=el('defs',{},sheet);
+  defs.append($('arrow').cloneNode(true));
+  el('rect',{width:W,height:H,fill:'#fff'},sheet);
+  if (state.grid) plotAddress(sheet);
+  const p=paths();
+  for (const e of state.edges) drawEdge(sheet,e,p.get(e.id),false);
+  for (const n of state.nodes) drawNode(sheet,n,false);
+  return new XMLSerializer().serializeToString(sheet);
+}
+function download(type,contents,name) {
+  if (macHost) {macHost.send(type.startsWith('image/svg')?'saveSVG':'saveProject',contents); return;}
+  const url=URL.createObjectURL(new Blob([contents],{type}));
+  const a=control('a',{href:url,download:name,hidden:true},document.body);
+  a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function printSheet() {
+  if (macHost) {macHost.send('print', svgContent()); return;}
+  $('print-frame')?.remove();
+  const frame=control('iframe',{id:'print-frame',title:'Лист для печати'},document.body);
+  frame.addEventListener('load',()=>{
+    frame.contentWindow.focus(); frame.contentWindow.print();
+  },{once:true});
+  frame.srcdoc='<!doctype html><html lang="ru"><meta charset="utf-8"><title>Блок-схема</title>'
+    +'<style>@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0}svg{display:block;width:210mm;height:296mm}</style>'
+    +svgContent()+'</html>';
+}
+for (const [key,value] of Object.entries(TYPES)) {
+  const button=uiButton($('palette'),'',()=>add(key),'shape-button');
+  const icon=el('svg',{viewBox:'-89 -37 178 74','aria-hidden':'true'},button);
+  const g=el('g',{},icon);
+  figure(g,key);
+  for (const item of g.children) {item.setAttribute('fill','white');item.setAttribute('stroke','#16567d');item.setAttribute('stroke-width','6');}
+  button.append(value.name);
+}
+$('connect').onclick=toggleMode;
+$('new').onclick=()=>replace(empty());
+$('undo').onclick=()=>restore(undo,redo);
+$('redo').onclick=()=>restore(redo,undo);
+$('fit').onclick=()=>{fitted=true;fit();};
+$('larger').onclick=()=>fit(scale*1.2);
+$('smaller').onclick=()=>fit(scale/1.2);
+$('save').onclick=()=>download('application/json',JSON.stringify(state,null,2),'Блок-схема.json');
+$('svg-export').onclick=()=>download('image/svg+xml;charset=utf-8',svgContent(),'Блок-схема.svg');
+$('print').onclick=printSheet;
+$('open').onclick=()=>{if (macHost) macHost.send('openProject'); else $('file').click();};
+function openProjectText(contents) {
+  try {
+    replace(normalized(JSON.parse(contents)));
+    notice='Проект открыт.';
+  } catch (error) {
+    notice=error instanceof SyntaxError?'В файле нет проекта редактора.':error.message;
+  }
+  updateStatus();
+}
+function showMacNotice(message) {notice=message; updateStatus();}
+function historyFromMenu(revert) {
+  if (document.activeElement?.matches('textarea,input[type="text"]')) {
+    document.execCommand(revert?'redo':'undo');
+  } else if (revert) restore(redo,undo);
+  else restore(undo,redo);
+}
+$('file').onchange=async()=>{
+  const file=$('file').files[0]; $('file').value='';
+  if (!file) return;
+  try {
+    if (file.size>1024*1024) throw new Error('Файл проекта слишком большой.');
+    openProjectText(await file.text());
+  } catch (error) {
+    notice=error instanceof SyntaxError?'В файле нет проекта редактора.':error.message; updateStatus();
+  }
+};
+document.addEventListener('keydown',event=>{
+  if (event.key==='Escape') {stopRoute(); selection=null; redraw();return;}
+  if (event.target.closest('textarea,input,select')) return;
+  if ((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z') {
+    event.preventDefault(); if(event.shiftKey) restore(redo,undo);else restore(undo,redo);return;
+  }
+  if (event.key==='Backspace'||event.key==='Delete') {
+    if (selection) {event.preventDefault();remove();}
+  } else if ((event.code==='KeyD')&&!event.metaKey&&!event.ctrlKey&&!event.altKey) toggleMode();
+});
+new ResizeObserver(()=>{if(fitted) fit();}).observe($('viewport'));
+fit(); redraw();
+</script>
+</body>
+</html>
