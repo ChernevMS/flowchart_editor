@@ -12,7 +12,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
 .workspace{display:grid;grid-template-columns:196px minmax(0,1fr) 242px;grid-template-rows:minmax(0,1fr);height:calc(100dvh - 77px);min-height:450px}.sidebar{background:#f8f8fa;padding:19px 14px;overflow:auto}.palette{border-right:1px solid var(--line)}.inspector{border-left:1px solid var(--line);padding:20px 15px}.section{font-size:12px;color:#505663;font-weight:700;margin:0 0 11px}.shape-list{display:grid;gap:6px}.shape-button{display:grid;grid-template-columns:47px 1fr;align-items:center;text-align:left;min-height:45px;gap:8px;border:1px solid transparent;background:#eceef2;border-radius:7px;padding:7px 8px;font-weight:600;line-height:1.24}.shape-button:hover{background:var(--soft);border-color:#abb9d1}.shape-button svg{width:44px;height:26px;display:block}.shape-button svg .node-shape{fill:white;stroke:var(--blue);stroke-width:5.5}.sidebar hr{border:0;border-top:1px solid var(--line);margin:17px 0}.full{width:100%;margin-bottom:7px;text-align:left}.link-mode.active{background:#dceaff;border-color:#87a9dc;color:#163e74}.hint,.meta{color:var(--muted);font-size:12px;margin:8px 0;line-height:1.55}.hint strong{color:var(--ink)}.stage{display:grid;min-height:0;grid-template-rows:auto minmax(0,1fr) auto;min-width:0}.toolbar{background:#f6f6f9;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;min-height:49px;padding:7px 13px;gap:8px}.toolbar .btn{padding:5px 9px}.icon{min-width:32px;text-align:center;font-size:16px;line-height:1.35}.page-name{font-weight:600;font-size:12px;color:#424650;white-space:nowrap}.viewport{overflow:auto;background:radial-gradient(#bec1cc 1px,transparent 1px) 0 0/16px 16px;overscroll-behavior:contain}.sheet-wrap{min-width:max-content;width:100%;min-height:100%;padding:22px;display:flex;justify-content:center;align-items:flex-start}.sheet{display:block;background:#fff;box-shadow:0 1px 3px #2c35452e,0 14px 37px #2c354520;touch-action:none;flex-shrink:0;overflow:hidden;user-select:none}.status{border-top:1px solid var(--line);background:#f7f7f9;padding:8px 13px;font-size:12px;color:var(--muted);min-height:35px}.status strong{color:var(--accent)}.status.warn{color:#8e3818}
 .settings label.caption{display:block;font-weight:600;margin:12px 0 5px}.settings input[type=text],.settings input[type=number],.settings textarea,.settings select{width:100%;background:#fff;border:1px solid #cbd0d9;border-radius:6px;padding:8px;color:var(--ink)}.settings textarea{resize:vertical;min-height:86px}.settings .btn{margin-top:9px}.delete{color:#952f29}.choice{display:flex;align-items:flex-start;gap:8px;margin:12px 0;font-size:13px;cursor:pointer}.choice input{accent-color:var(--accent);margin:3px 0}.address{font:12px/1.4 monospace;color:#324f79;background:#e5eaf4;border-radius:4px;padding:3px 7px;display:inline-block}.examples{display:grid;gap:6px}.examples .btn{margin:0;text-align:left}
 .node{cursor:grab}.node:active{cursor:grabbing}.node-shape{fill:#fff;stroke:var(--blue);stroke-width:2}.node.selected .node-shape{stroke:var(--diagram-accent);stroke-width:2.7}.node-text{font:17px Arial,sans-serif;fill:#17272f;pointer-events:none}.node-text.small{font-size:14px}.edge{fill:none;color:#263940;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.edge.selection{color:var(--diagram-accent);stroke-width:2.5}.edge-hit{stroke:transparent;stroke-width:15;fill:none;cursor:pointer}.edge-label{font:15px Arial,sans-serif;fill:#21343d;stroke:#fff;stroke-width:4;paint-order:stroke;pointer-events:none}.address-label{font:600 17px Arial,sans-serif;fill:#405565;pointer-events:none}.port{fill:white;stroke:var(--diagram-accent);stroke-width:2;cursor:crosshair}.port:hover{fill:var(--diagram-accent)}.preview{color:var(--diagram-accent);stroke-dasharray:5 4;pointer-events:none}.point{fill:#eaf2ff;stroke:var(--diagram-accent);stroke-width:1.5;pointer-events:none}.linking .node,.linking .edge-hit,.linking .sheet{cursor:crosshair}.help-summary{cursor:pointer;font-weight:600}.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}#print-frame{position:fixed;width:0;height:0;border:0;bottom:0;right:0}
-.edge.conflicting{color:#ae3e31;stroke-width:2.4}.line-handle{fill:white;stroke:var(--diagram-accent);stroke-width:1.75;cursor:ns-resize}.line-handle.vertical{cursor:ew-resize}.line-handle:hover{fill:#e2eeff}
+.sheet,body.dragging,body.dragging *{-webkit-user-select:none;user-select:none}.bending .edge-hit{cursor:crosshair}.edge.conflicting{color:#ae3e31;stroke-width:2.4}.line-handle{fill:white;stroke:var(--diagram-accent);stroke-width:1.75;cursor:ns-resize}.line-handle.vertical{cursor:ew-resize}.line-handle:hover{fill:#e2eeff}
 .grid-controls {display:grid;grid-template-columns:1fr 1fr;gap:0 10px;margin-bottom:10px}
 .grid-controls .btn {grid-column:1/-1;text-align:left}
 .grid-controls input {min-width:0}
@@ -72,7 +72,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
     <button id="connect" class="btn full link-mode" aria-pressed="false">↳ Соединить</button>
     <button id="new" class="btn full">＋ Чистый лист</button>
     <p class="hint"><strong>Двойной щелчок</strong> открывает редактирование текста блока.</p>
-    <details class="hint"><summary class="help-summary">Горячие клавиши</summary>D — соединить<br>Esc — отменить прокладку<br>Delete — удалить<br>⌘ / Ctrl + Z — отменить<br>⌘ / Ctrl + Shift + Z — вернуть</details>
+    <details class="hint"><summary class="help-summary">Горячие клавиши</summary>Shift + щелчок или рамка — выделить несколько<br>⌘ / Ctrl + C, V — копировать и вставить<br>D — соединить<br>Esc — отменить прокладку<br>Delete — удалить<br>⌘ / Ctrl + Z — отменить<br>⌘ / Ctrl + Shift + Z — вернуть</details>
   </aside>
   <section class="stage" aria-label="Лист схемы">
     <div class="toolbar">
@@ -109,7 +109,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
 'use strict';
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
-const W = 760, H = 1075, BW = 164, BH = 56, LETTER_GUTTER = 57;
+const W = 760, H = 1075, BW = 164, BH = 56, LETTER_GUTTER = 57, MAX_ROUTE_POINTS = 50;
 const DEFAULT_COLS=3, DEFAULT_ROWS=12, MAX_COLS=5, MAX_ROWS=20;
 const ROW_LABELS='ABCDEFGHIKLMNPQRSTUVWXYZ';
 let COLS, ROWS, CELLS, grid;
@@ -127,7 +127,7 @@ const TYPES = {
 const copy = value => JSON.parse(JSON.stringify(value));
 let state = load();
 useGrid();
-let selection = null, mode = 'select', route = null, drag = null, hover = null;
+let selection = null, clipboard = null, mode = 'select', route = null, drag = null, hover = null;
 let undo = [], redo = [], scale = 1, fitted = true, notice = '', editing = null;
 
 function empty() {
@@ -183,7 +183,7 @@ function normalized(data) {
   });
   const edges = data.edges.map(e => {
     if (!e || !validId(e.id) || edgeIds.has(e.id) || !ids.has(e.from) || !['bottom','left','right'].includes(e.port) ||
-      typeof e.label !== 'string' || e.label.length > 24 || !Array.isArray(e.points) || e.points.length > 50 ||
+      typeof e.label !== 'string' || e.label.length > 24 || !Array.isArray(e.points) || e.points.length > MAX_ROUTE_POINTS ||
       !e.points.every(p => Array.isArray(p) && p.length===2 && number(p[0],W) && number(p[1],H)) ||
       (e.join ? !edgeIds.has(e.join.id) || !number(e.join.t,1) || !Number.isInteger(e.join.segment) || e.join.segment < 0
         || (e.join.anchor !== undefined && (!Array.isArray(e.join.anchor) || !number(e.join.anchor[0],W) || !number(e.join.anchor[1],H)))
@@ -499,6 +499,20 @@ function shiftSegment(points,index,axis,offset) {
     ...points.slice(index+2)
   ]);
 }
+function addBend(points,index,axis,alongValue,offset) {
+  const a=points[index],b=points[index+1], along=1-axis;
+  const length=Math.abs(b[along]-a[along]);
+  const inset=Math.min(12,length/4), span=Math.min(36,length-2*inset);
+  const low=Math.min(a[along],b[along])+inset, high=Math.max(a[along],b[along])-inset;
+  const center=limit(alongValue,low+span/2,high-span/2);
+  const direction=Math.sign(b[along]-a[along]);
+  const first=a.slice(),last=b.slice();
+  first[along]=center-direction*span/2;
+  last[along]=center+direction*span/2;
+  const next=first.slice(),prev=last.slice();
+  next[axis]+=offset; prev[axis]+=offset;
+  return simplify([...points.slice(0,index+1),first,next,prev,last,...points.slice(index+1)]);
+}
 function dPath(p) {return p.map(([x,y],i)=>`${i?'L':'M'}${x} ${y}`).join(' ');}
 function needsTip(p) {return p.some((a,i)=>i>0&&(a[0]<p[i-1][0]-.01||a[1]<p[i-1][1]-.01));}
 function nearestOn(p,xy) {
@@ -532,7 +546,7 @@ function labelLines(n) {
   return rows;
 }
 function drawNode(parent,n,interactive=true) {
-  const selected=interactive&&selection?.kind==='node'&&selection.id===n.id;
+  const selected=interactive&&selectedBlockIds().includes(n.id);
   const g=el('g',{transform:`translate(${n.x} ${n.y}) scale(${grid.factor})`,class:`node${selected?' selected':''}`},parent);
   if (interactive) {
     g.dataset.node=n.id;
@@ -592,6 +606,12 @@ function drawBoard() {
 }
 function drawOverlay(cache=paths()) {
   $('overlay').replaceChildren();
+  if (drag?.marquee&&drag.box) {
+    const [x,y,width,height]=drag.box;
+    el('rect',{x,y,width,height,fill:'#1664bd','fill-opacity':'.10',stroke:'#1664bd',
+      'stroke-dasharray':'5 3','pointer-events':'none'},$('overlay'));
+    return;
+  }
   if (mode==='select'&&selection?.kind==='edge') {
     const points=cache.get(selection.id)??[];
     const size=12;
@@ -678,6 +698,20 @@ function renderProperties() {
     uiButton(panel,'Отменить прокладку',()=>{stopRoute();redraw();},'btn full');
     return;
   }
+  if (mode==='bend') {
+    $('inspector-title').textContent='Добавление изгиба';
+    hint(panel,'Щёлкни по участку стрелки или потяни его в нужную сторону.');
+    uiButton(panel,'Отменить добавление',()=>{stopRoute();notice='';redraw();},'btn full');
+    return;
+  }
+  if (selection?.kind==='group') {
+    $('inspector-title').textContent='Выделено блоков: '+selection.ids.length;
+    hint(panel,'Перетащи любой из выделенных блоков, чтобы переместить всю группу.');
+    uiButton(panel,'Копировать блоки',copyBlocks,'btn full');
+    if (clipboard) uiButton(panel,'Вставить блоки',pasteBlocks,'btn full');
+    uiButton(panel,'Удалить блоки',remove,'btn full delete');
+    return;
+  }
   const n=selection?.kind==='node'&&node(selection.id);
   const e=selection?.kind==='edge'&&edge(selection.id);
   if (n) {
@@ -708,6 +742,8 @@ function renderProperties() {
     type.value=n.type;
     type.addEventListener('change',()=>change(()=>{n.type=type.value;},{checkRoutes:true}));
     uiButton(panel,'Соединить с…',()=>begin(n.id,'bottom'),'btn full');
+    uiButton(panel,'Копировать блок',copyBlocks,'btn full');
+    if (clipboard) uiButton(panel,'Вставить блоки',pasteBlocks,'btn full');
     uiButton(panel,'Удалить блок',remove,'btn full delete');
     return;
   }
@@ -728,6 +764,7 @@ function renderProperties() {
       change(()=>{e.label=label==='Без подписи'?'':label;});
     });
     hint(panel,'Перетаскивай квадратные маркеры, чтобы двигать участки линии.');
+    uiButton(panel,'Добавить изгиб',()=>{mode='bend';notice='';redraw();},'btn full');
     uiButton(panel,'Переложить линию',()=>begin(e.from,e.port,e),'btn full');
     if (e.points.length) uiButton(panel,'Автоматический маршрут',()=>change(()=>{
       e.points=[]; e.segmentRoute=false;
@@ -741,6 +778,7 @@ function renderProperties() {
     hint(panel,'Выбери выход блока. Круглые точки показывают, откуда можно начать линию.');
     return;
   }
+  if (clipboard) uiButton(panel,'Вставить блоки',pasteBlocks,'btn full');
   const form=control('form',{className:'grid-controls'},panel);
   function dimension(label,id,value,max) {
     const field=control('div',{},form);
@@ -785,6 +823,7 @@ function updateStatus() {
   $('connect').classList.toggle('active',mode==='link');
   $('connect').setAttribute('aria-pressed',String(mode==='link'));
   document.body.classList.toggle('linking',mode==='link');
+  document.body.classList.toggle('bending',mode==='bend');
   const cache=paths(), conflicts=routeConflicts(cache);
   for (const key of ['print','svg-export']) $(key).disabled=!state.nodes.length||conflicts.size>0;
   const current=selection?.kind==='edge'&&cache.get(selection.id);
@@ -796,6 +835,7 @@ function updateStatus() {
     Math.abs(a.x-b.x)<(blockWidth(a)+blockWidth(b))/2&&Math.abs(a.y-b.y)<blockHeight()));
   const message=notice || (route?'Щёлкни по листу для поворота, по блоку или линии — для завершения.':
     mode==='link'?'Выбери точку выхода или щёлкни по блоку, чтобы начать снизу.':
+    mode==='bend'?'Щёлкни по участку стрелки или потяни его, чтобы добавить изгиб.':
     drag?.blocked?`Ячейка ${gridAddress(drag.cell)} занята.`:
     drag?.cell?`Ячейка ${gridAddress(drag.cell)}`:
     crowded?'Блоки перекрываются. Раздвинь их, чтобы сохранить читаемость.':
@@ -810,6 +850,76 @@ function redraw() {useGrid(); drawBoard(); renderProperties(); updateStatus();}
 function choose(kind,id,keyboard=false) {
   selection=id?{kind,id}:null; notice=''; redraw();
   if (keyboard) relocateFocus(selection);
+}
+function selectedBlockIds() {
+  if (selection?.kind==='group') return selection.ids;
+  return selection?.kind==='node'?[selection.id]:[];
+}
+function selectBlocks(ids) {
+  selection=ids.length>1?{kind:'group',ids}:ids.length?{kind:'node',id:ids[0]}:null;
+}
+function internalEdges(ids) {
+  const members=new Set(ids), included=new Set();
+  return state.edges.filter(e=>{
+    const yes=members.has(e.from)&&(e.join?included.has(e.join.id):members.has(e.to));
+    if (yes) included.add(e.id);
+    return yes;
+  });
+}
+function copyBlocks() {
+  if (mode!=='select') return false;
+  const ids=selectedBlockIds();
+  if (!ids.length) return false;
+  clipboard={nodes:ids.map(key=>copy(node(key))),edges:copy(internalEdges(ids)),
+    pitchX:grid.pitchX,pitchY:grid.pitchY};
+  notice='Скопировано блоков: '+ids.length; redraw();
+  return true;
+}
+function placementFree(moved,ignored=new Set()) {
+  return moved.every(n=>state.nodes.every(other=>ignored.has(other.id)||
+    Math.abs(other.x-n.x)>=(blockWidth(other)+blockWidth(n))/2||
+    Math.abs(other.y-n.y)>=blockHeight()));
+}
+function remapWaypoints(e,transform) {
+  const map=p=>{const [x,y]=transform(p); return [limit(x,0,W),limit(y,0,H)];};
+  e.points=e.points.map(map);
+  if (e.join?.anchor) e.join={...e.join,anchor:map(e.join.anchor)};
+}
+function pasteBlocks() {
+  if (mode!=='select'||!clipboard) return false;
+  const {nodes,edges,pitchX,pitchY}=clipboard;
+  const anchor=nodes[0], kx=state.snap?grid.pitchX/pitchX:1, ky=state.snap?grid.pitchY/pitchY:1;
+  const translate=([x,y],p)=>[p[0]+(x-anchor.x)*kx,p[1]+(y-anchor.y)*ky];
+  const wanted=[anchor.x+(state.snap?grid.pitchX:28),anchor.y+(state.snap?grid.pitchY:28)];
+  const candidates=[...(state.snap?[]:[wanted]),...[...CELLS].sort((a,b)=>distanceTo(wanted,a)-distanceTo(wanted,b))];
+  for (const p of candidates) {
+    const placed=nodes.map(n=>{const q=translate([n.x,n.y],p); return {...n,x:Math.round(q[0]),y:Math.round(q[1])};});
+    if (placed.some(n=>blockX(n.x)!==n.x||n.y<47||n.y>H-34||
+      state.snap&&!gridAddress([n.x,n.y]))||!placementFree(placed)) continue;
+    const nodeIds=new Map(placed.map(n=>[n.id,id()])), edgeIds=new Map(edges.map(e=>[e.id,id()]));
+    for (const n of placed) n.id=nodeIds.get(n.id);
+    const copied=edges.map(source=>{
+      const e=copy(source);
+      e.id=edgeIds.get(source.id); e.from=nodeIds.get(e.from);
+      if (e.join) e.join.id=edgeIds.get(e.join.id);
+      else e.to=nodeIds.get(e.to);
+      remapWaypoints(e,q=>translate(q,p));
+      return e;
+    });
+    change(()=>{state.nodes.push(...placed); state.edges.push(...copied); selectBlocks(placed.map(n=>n.id));});
+    return true;
+  }
+  notice='Для вставки группы нужно больше свободного места на листе.'; updateStatus();
+  return true;
+}
+function selectionCommand(action) {
+  if (document.activeElement?.matches('textarea,input,select')||mode!=='select') return false;
+  if (action==='copy') return copyBlocks();
+  if (action==='paste') return pasteBlocks();
+  if (action==='selectAll'&&state.nodes.length) {
+    selectBlocks(state.nodes.map(n=>n.id)); notice=''; redraw(); return true;
+  }
+  return false;
 }
 function gridAddress([x,y]) {
   const c=COLS.indexOf(x), r=ROWS.indexOf(y);
@@ -904,9 +1014,10 @@ function remove() {
   if (!selection || mode!=='select') return;
   change(()=>{
     const gone=new Set();
-    if (selection.kind==='node') state.nodes=state.nodes.filter(n=>n.id!==selection.id);
+    const removed=new Set(selectedBlockIds());
+    state.nodes=state.nodes.filter(n=>!removed.has(n.id));
     state.edges=state.edges.filter(e=>{
-      const discard=selection.kind==='edge'?e.id===selection.id:e.from===selection.id||e.to===selection.id;
+      const discard=selection.kind==='edge'?e.id===selection.id:removed.has(e.from)||removed.has(e.to);
       if (discard||gone.has(e.join?.id)) {gone.add(e.id); return false;}
       return true;
     });
@@ -948,7 +1059,7 @@ function finish(target) {
   change(()=>{
     if (old) state.edges[state.edges.indexOf(old)]=data;
     else state.edges.push(data);
-  },{checkRoutes:true,done:()=>{stopRoute(); selection={kind:'edge',id:data.id};}});
+  },{checkRoutes:!data.points.length,done:()=>{stopRoute(); selection={kind:'edge',id:data.id};}});
   if (route&&old) route.existing=edge(old.id);
 }
 function fit(custom) {
@@ -963,6 +1074,94 @@ function focusNodeText() {
   $('node-value')?.select();
 }
 function eventId(event,kind) {return event.target.closest(`[data-${kind}]`)?.dataset[kind];}
+function captureDrag(event) {
+  event.preventDefault();
+  document.getSelection()?.removeAllRanges();
+  document.body.classList.add('dragging');
+  $('board').setPointerCapture(event.pointerId);
+}
+function startLineDrag(event,cache,active,points,index,p,bendAt=null) {
+  const [a,b]=points.slice(index,index+2);
+  drag={line:active,points,index,axis:a[0]===b[0]?0:1,mouse:p,
+    changed:false,pointer:event.pointerId,cache,bendAt};
+  captureDrag(event);
+}
+function startMarquee(event,p,append) {
+  const previous=append?selectedBlockIds().slice():[];
+  selectBlocks(previous);
+  drag={marquee:true,previous,mouse:p,pointer:event.pointerId};
+  notice=''; captureDrag(event); redraw();
+}
+function updateMarquee(p) {
+  const [a,b]=drag.mouse, x=Math.min(a,p[0]), y=Math.min(b,p[1]);
+  const width=Math.abs(p[0]-a), height=Math.abs(p[1]-b);
+  if (Math.max(width,height)<5&&!drag.box) return;
+  drag.box=[x,y,width,height];
+  const found=state.nodes.filter(n=>n.x>=x&&n.x<=x+width&&n.y>=y&&n.y<=y+height);
+  selectBlocks([...new Set([...drag.previous,...found.map(n=>n.id)])]);
+  drawBoard(); updateStatus();
+}
+function startGroupDrag(event,p,n) {
+  const members=new Set(selectedBlockIds()), nodes=state.nodes.filter(b=>members.has(b.id));
+  drag={group:true,members,nodes:nodes.map(b=>[b,b.x,b.y]),edges:internalEdges([...members]).map(e=>[e,copy(e)]),
+    anchor:[n.x,n.y],mouse:p,changed:false,pointer:event.pointerId};
+  captureDrag(event);
+}
+function moveGroup(dx,dy) {
+  const [ax,ay]=drag.anchor;
+  const allGrid=state.snap&&drag.nodes.every(([,x,y])=>gridAddress([x,y]));
+  if (allGrid) {
+    const [x,y]=nearestCell([ax+dx,ay+dy]);
+    dx=x-ax; dy=y-ay;
+  } else {
+    dx=limit(Math.round(dx),...drag.nodes.reduce(([a,b],[,x])=>[Math.max(a,blockX(0)-x),Math.min(b,blockX(W)-x)],[-W,W]));
+    dy=limit(Math.round(dy),...drag.nodes.reduce(([a,b],[,,y])=>[Math.max(a,47-y),Math.min(b,H-34-y)],[-H,H]));
+  }
+  const moved=drag.nodes.map(([n,x,y])=>({...n,x:x+dx,y:y+dy}));
+  if (allGrid&&(moved.some(n=>!gridAddress([n.x,n.y]))||!placementFree(moved,drag.members))) {
+    notice='Группа не помещается в эти ячейки.'; updateStatus(); return;
+  }
+  if (!drag.changed) {
+    if (!dx&&!dy) return;
+    remember(); drag.changed=true;
+  }
+  drag.nodes.forEach(([n],i)=>{n.x=moved[i].x;n.y=moved[i].y;});
+  for (const [e,original] of drag.edges) {
+    e.points=original.points; e.join=original.join;
+    remapWaypoints(e,([x,y])=>[x+dx,y+dy]);
+  }
+  notice=''; drawBoard(); updateStatus();
+}
+function lineDragPath(drag,offset) {
+  const {points,index,axis,bendAt}=drag;
+  const base=points[index][axis], limitAxis=axis===0?W:H;
+  const distance=limit(base+offset,12,limitAxis-12)-base;
+  return bendAt===null?shiftSegment(points,index,axis,distance):
+    addBend(points,index,axis,bendAt,distance);
+}
+function applyLineDrag(points) {
+  const interior=points.slice(1,-1);
+  if (interior.length>MAX_ROUTE_POINTS) {
+    notice='Достигнут предел изгибов этой линии.'; return;
+  }
+  if (!drag.changed) {
+    remember(); drag.changed=true;
+    for (const follower of state.edges) {
+      if (follower.join?.id===drag.line.id&&!follower.join.anchor) {
+        const anchor=drag.cache.get(follower.id)?.at(-1);
+        if (anchor) follower.join.anchor=anchor;
+      }
+    }
+  }
+  drag.line.points=interior;
+  drag.line.segmentRoute=interior.length>0;
+  notice='';
+}
+function defaultBendPath(drag) {
+  const options=[20,-20].map(offset=>lineDragPath(drag,offset));
+  const score=points=>state.nodes.filter(n=>n.id!==drag.line.from&&n.id!==drag.line.to&&crossing(points,n,0)).length;
+  return score(options[1])<score(options[0])?options[1]:options[0];
+}
 $('board').addEventListener('pointerdown',event=>{
   if (event.button!==0) return;
   const n=eventId(event,'node'), e=eventId(event,'edge'), p=sheetPoint(event);
@@ -976,56 +1175,63 @@ $('board').addEventListener('pointerdown',event=>{
     }
     const destination=hit(event,p);
     if (destination.node||destination.join) finish(destination);
-    else if (route.points.length<50 && (!route.points.length||!eq(route.points.at(-1),destination.point))) {
+    else if (route.points.length<MAX_ROUTE_POINTS && (!route.points.length||!eq(route.points.at(-1),destination.point))) {
       route.points.push(destination.point); hover=destination; drawOverlay(); renderProperties(); updateStatus();
     }
     return;
   }
   const handle=event.target.closest('[data-segment]');
-  if (handle&&selection?.kind==='edge') {
+  if (mode==='bend'&&selection?.kind==='edge') {
     const cache=paths(), active=edge(selection.id), points=cache.get(active.id);
-    const index=Number(handle.dataset.segment), [a,b]=points.slice(index,index+2);
-    drag={line:active,points,index,axis:a[0]===b[0]?0:1,mouse:p,changed:false,pointer:event.pointerId,cache,conflicts:routeConflicts(cache)};
-    $('board').setPointerCapture(event.pointerId);
-    event.preventDefault();
+    const hit=points&&nearestOn(points,p);
+    if (!hit||hit.dist>12) return;
+    const [a,b]=points.slice(hit.segment,hit.segment+2);
+    if (Math.hypot(a[0]-b[0],a[1]-b[1])<16) {
+      notice='Выбери более длинный участок для изгиба.'; updateStatus(); return;
+    }
+    const along=a[0]===b[0]?1:0;
+    notice='';
+    startLineDrag(event,cache,active,points,hit.segment,p,hit.point[along]);
     return;
   }
-  if (!n) {choose(e?'edge':null,e);return;}
+  if (handle&&selection?.kind==='edge') {
+    const cache=paths(), active=edge(selection.id), points=cache.get(active.id);
+    startLineDrag(event,cache,active,points,Number(handle.dataset.segment),p);
+    return;
+  }
+  if (!n) {
+    if (e) choose('edge',e);
+    else startMarquee(event,p,event.shiftKey);
+    return;
+  }
   const active=node(n);
+  event.preventDefault();
+  if (event.shiftKey) {
+    const ids=selectedBlockIds();
+    selectBlocks(ids.includes(n)?ids.filter(key=>key!==n):[...ids,n]);
+    notice=''; redraw(); return;
+  }
+  if (selection?.kind==='group'&&selectedBlockIds().includes(n)) {
+    startGroupDrag(event,p,active); return;
+  }
   choose('node',n);
   drag={node:active,mouse:p,x:active.x,y:active.y,changed:false,pointer:event.pointerId,conflicts:routeConflicts()};
-  $('board').setPointerCapture(event.pointerId);
+  captureDrag(event);
 });
 $('board').addEventListener('pointermove',event=>{
   const p=sheetPoint(event);
   if (route) {hover=hit(event,p); drawOverlay(); return;}
   if (!drag||drag.pointer!==event.pointerId) return;
+  if (drag.marquee) {updateMarquee(p);return;}
   const dx=p[0]-drag.mouse[0],dy=p[1]-drag.mouse[1];
   if (!drag.changed&&Math.hypot(dx,dy)<5) return;
+  if (drag.group) {moveGroup(dx,dy);return;}
   if (drag.line) {
-    const axis=drag.axis, base=drag.points[drag.index][axis], delta=axis===0?dx:dy;
+    const delta=drag.axis===0?dx:dy;
     const step=state.snap&&!event.altKey?10:1;
-    const offset=limit(base+Math.round(delta/step)*step,12,(axis===0?W:H)-12)-base;
+    const offset=Math.round(delta/step)*step;
     if (!drag.changed&&!offset) return;
-    const previous=drag.changed?null:copy(state);
-    const line=drag.line, oldPoints=line.points, oldMode=line.segmentRoute;
-    const followers=[];
-    if (!drag.changed) for (const follower of state.edges) {
-      if (follower.join?.id===line.id&&!follower.join.anchor) {
-        const anchor=drag.cache.get(follower.id)?.at(-1);
-        if (anchor) {follower.join.anchor=anchor; followers.push(follower);}
-      }
-    }
-    line.points=shiftSegment(drag.points,drag.index,axis,offset).slice(1,-1);
-    line.segmentRoute=line.points.length>0;
-    if (hasNewConflicts(drag.conflicts)) {
-      line.points=oldPoints; line.segmentRoute=oldMode;
-      for (const f of followers) delete f.join.anchor;
-      notice=crossingNotice;
-    } else {
-      if (!drag.changed) {remember(previous); drag.changed=true;}
-      notice='';
-    }
+    applyLineDrag(lineDragPath(drag,offset));
     drawBoard(); updateStatus();
     return;
   }
@@ -1049,14 +1255,20 @@ $('board').addEventListener('pointermove',event=>{
 function stopDrag(event) {
   if (!drag||drag.pointer!==event.pointerId) return;
   const blocked=drag.blocked?gridAddress(drag.cell):null;
-  const moved=drag.changed;
+  const bending=drag.bendAt!==null&&drag.bendAt!==undefined;
+  if (bending&&!drag.changed&&event.type==='pointerup'&&!notice) applyLineDrag(defaultBendPath(drag));
+  const moved=drag.changed, marquee=drag.marquee;
+  if (bending) stopRoute();
   drag=null;
-  if (moved) {saveLocal(); renderProperties();}
+  document.body.classList.remove('dragging');
+  if (moved) saveLocal();
+  if (moved||bending||marquee) renderProperties();
   if (blocked) notice=`Ячейка ${blocked} занята. Блок остался в последней свободной позиции.`;
   drawBoard(); updateStatus();
 }
 $('board').addEventListener('pointerup',stopDrag);
 $('board').addEventListener('pointercancel',stopDrag);
+$('board').addEventListener('lostpointercapture',stopDrag);
 $('board').addEventListener('dblclick',event=>{
   if (mode==='select'&&(eventId(event,'node')||
     (event.target===$('board')&&selection?.kind==='node'))) focusNodeText();
@@ -1153,8 +1365,12 @@ $('file').onchange=async()=>{
   }
 };
 document.addEventListener('keydown',event=>{
-  if (event.key==='Escape') {stopRoute(); selection=null; redraw();return;}
+  if (event.key==='Escape') {const bending=mode==='bend'; stopRoute(); if (!bending) selection=null; notice=''; redraw();return;}
   if (event.target.closest('textarea,input,select')) return;
+  if (event.metaKey||event.ctrlKey) {
+    const action={a:'selectAll',c:'copy',v:'paste'}[event.key.toLowerCase()];
+    if (action&&selectionCommand(action)) {event.preventDefault();return;}
+  }
   if ((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z') {
     event.preventDefault(); if(event.shiftKey) restore(redo,undo);else restore(undo,redo);return;
   }

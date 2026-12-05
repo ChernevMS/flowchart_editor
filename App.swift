@@ -269,6 +269,16 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     @objc private func undoInEditor() { editor.evaluateJavaScript("historyFromMenu(false)") }
     @objc private func redoInEditor() { editor.evaluateJavaScript("historyFromMenu(true)") }
 
+    @objc private func editSelection(_ sender: NSMenuItem) {
+        guard let action = sender.representedObject as? String else { return }
+        editor.callAsyncJavaScript("return selectionCommand(action)", arguments: ["action": action],
+                                   in: nil, in: .page) { result in
+            if (try? result.get() as? Bool) != true {
+                NSApp.sendAction(Selector(action + ":"), to: nil, from: sender)
+            }
+        }
+    }
+
     private func configureMenu() {
         let bar = NSMenu()
         func submenu(_ title: String) -> NSMenu {
@@ -304,9 +314,12 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         redo.keyEquivalentModifierMask = [.command, .shift]
         redo.target = self
         edit.addItem(.separator())
-        for (title, selector, key) in [("Вырезать", "cut:", "x"), ("Копировать", "copy:", "c"),
-                                        ("Вставить", "paste:", "v"), ("Выделить всё", "selectAll:", "a")] {
-            edit.addItem(withTitle: title, action: Selector(selector), keyEquivalent: key)
+        edit.addItem(withTitle: "Вырезать", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        for (title, action, key) in [("Копировать", "copy", "c"), ("Вставить", "paste", "v"),
+                                      ("Выделить всё", "selectAll", "a")] {
+            let item = edit.addItem(withTitle: title, action: #selector(editSelection(_:)), keyEquivalent: key)
+            item.target = self
+            item.representedObject = action
         }
         NSApp.mainMenu = bar
     }
