@@ -33,7 +33,13 @@ for arch in $architectures; do
   case "$arch" in arm64|x86_64) ;; *) exit 2;; esac
   extra=()
   if [[ "$arch" == x86_64 && -n ${FLOWCHART_INTEL_SDK:-} ]]; then extra+=(-sdk "$FLOWCHART_INTEL_SDK"); fi
-  if [[ "$arch" == x86_64 && -n ${FLOWCHART_INTEL_SWIFT_LIB:-} ]]; then extra+=(-L "$FLOWCHART_INTEL_SWIFT_LIB"); fi
+  if [[ "$arch" == x86_64 && -n ${FLOWCHART_INTEL_SWIFT_LIB:-} ]]; then
+    for library in swiftCompatibility56 swiftCompatibilityPacks; do
+      archive="$FLOWCHART_INTEL_SWIFT_LIB/lib$library.a"
+      xcrun lipo -verify_arch x86_64 "$archive"
+      extra+=(-Xlinker -force_load -Xlinker "$archive")
+    done
+  fi
   xcrun swiftc ${extra[@]+"${extra[@]}"} -swift-version 5 "${flags[@]}" -target "$arch-apple-macosx12.0" "$stage/main.swift" DraftStore.swift -o "$stage/$arch"
   binaries+=("$stage/$arch")
 done
