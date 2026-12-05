@@ -12,7 +12,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
 .workspace{display:grid;grid-template-columns:196px minmax(0,1fr) 242px;grid-template-rows:minmax(0,1fr);height:calc(100dvh - 77px);min-height:450px}.sidebar{background:#f8f8fa;padding:19px 14px;overflow:auto}.palette{border-right:1px solid var(--line)}.inspector{border-left:1px solid var(--line);padding:20px 15px}.section{font-size:12px;color:#505663;font-weight:700;margin:0 0 11px}.shape-list{display:grid;gap:6px}.shape-button{display:grid;grid-template-columns:47px 1fr;align-items:center;text-align:left;min-height:45px;gap:8px;border:1px solid transparent;background:#eceef2;border-radius:7px;padding:7px 8px;font-weight:600;line-height:1.24}.shape-button:hover{background:var(--soft);border-color:#abb9d1}.shape-button svg{width:44px;height:26px;display:block}.shape-button svg .node-shape{fill:white;stroke:var(--blue);stroke-width:5.5}.sidebar hr{border:0;border-top:1px solid var(--line);margin:17px 0}.full{width:100%;margin-bottom:7px;text-align:left}.link-mode.active{background:#dceaff;border-color:#87a9dc;color:#163e74}.hint,.meta{color:var(--muted);font-size:12px;margin:8px 0;line-height:1.55}.hint strong{color:var(--ink)}.stage{display:grid;min-height:0;grid-template-rows:auto minmax(0,1fr) auto;min-width:0}.toolbar{background:#f6f6f9;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;min-height:49px;padding:7px 13px;gap:8px}.toolbar .btn{padding:5px 9px}.icon{min-width:32px;text-align:center;font-size:16px;line-height:1.35}.page-name{font-weight:600;font-size:12px;color:#424650;white-space:nowrap}.viewport{overflow:auto;background:radial-gradient(#bec1cc 1px,transparent 1px) 0 0/16px 16px;overscroll-behavior:contain}.sheet-wrap{min-width:max-content;width:100%;min-height:100%;padding:22px;display:flex;justify-content:center;align-items:flex-start}.sheet{display:block;background:#fff;box-shadow:0 1px 3px #2c35452e,0 14px 37px #2c354520;touch-action:none;flex-shrink:0;overflow:hidden;user-select:none}.status{border-top:1px solid var(--line);background:#f7f7f9;padding:8px 13px;font-size:12px;color:var(--muted);min-height:35px}.status strong{color:var(--accent)}.status.warn{color:#8e3818}
 .settings label.caption{display:block;font-weight:600;margin:12px 0 5px}.settings input[type=text],.settings input[type=number],.settings textarea,.settings select{width:100%;background:#fff;border:1px solid #cbd0d9;border-radius:6px;padding:8px;color:var(--ink)}.settings textarea{resize:vertical;min-height:86px}.settings .btn{margin-top:9px}.delete{color:#952f29}.choice{display:flex;align-items:flex-start;gap:8px;margin:12px 0;font-size:13px;cursor:pointer}.choice input{accent-color:var(--accent);margin:3px 0}.address{font:12px/1.4 monospace;color:#324f79;background:#e5eaf4;border-radius:4px;padding:3px 7px;display:inline-block}.examples{display:grid;gap:6px}.examples .btn{margin:0;text-align:left}
 .node{cursor:grab}.node:active{cursor:grabbing}.node-shape{fill:#fff;stroke:var(--blue);stroke-width:2}.node.selected .node-shape{stroke:var(--diagram-accent);stroke-width:2.7}.node-text{font:17px Arial,sans-serif;fill:#17272f;pointer-events:none}.node-text.small{font-size:14px}.edge{fill:none;color:#263940;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.edge.selection{color:var(--diagram-accent);stroke-width:2.5}.edge-hit{stroke:transparent;stroke-width:15;fill:none;cursor:pointer}.edge-label{font:15px Arial,sans-serif;fill:#21343d;stroke:#fff;stroke-width:4;paint-order:stroke;pointer-events:none}.address-label{font:600 17px Arial,sans-serif;fill:#405565;pointer-events:none}.port{fill:white;stroke:var(--diagram-accent);stroke-width:2;cursor:crosshair}.port:hover{fill:var(--diagram-accent)}.preview{color:var(--diagram-accent);stroke-dasharray:5 4;pointer-events:none}.point{fill:#eaf2ff;stroke:var(--diagram-accent);stroke-width:1.5;pointer-events:none}.linking .node,.linking .edge-hit,.linking .sheet{cursor:crosshair}.help-summary{cursor:pointer;font-weight:600}.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}#print-frame{position:fixed;width:0;height:0;border:0;bottom:0;right:0}
-.line-handle{fill:white;stroke:var(--diagram-accent);stroke-width:1.75;cursor:ns-resize}.line-handle.vertical{cursor:ew-resize}.line-handle:hover{fill:#e2eeff}
+.edge.conflicting{color:#ae3e31;stroke-width:2.4}.line-handle{fill:white;stroke:var(--diagram-accent);stroke-width:1.75;cursor:ns-resize}.line-handle.vertical{cursor:ew-resize}.line-handle:hover{fill:#e2eeff}
 .grid-controls {display:grid;grid-template-columns:1fr 1fr;gap:0 10px;margin-bottom:10px}
 .grid-controls .btn {grid-column:1/-1;text-align:left}
 .grid-controls input {min-width:0}
@@ -109,7 +109,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px;he
 'use strict';
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
-const W = 760, H = 1075, BW = 164, BH = 56;
+const W = 760, H = 1075, BW = 164, BH = 56, LETTER_GUTTER = 57;
 const DEFAULT_COLS=3, DEFAULT_ROWS=12, MAX_COLS=5, MAX_ROWS=20;
 const ROW_LABELS='ABCDEFGHIKLMNPQRSTUVWXYZ';
 let COLS, ROWS, CELLS, grid;
@@ -131,7 +131,7 @@ let selection = null, mode = 'select', route = null, drag = null, hover = null;
 let undo = [], redo = [], scale = 1, fitted = true, notice = '', editing = null;
 
 function empty() {
-  return {version:1, nodes:[], edges:[], grid:true, snap:true, side:true, columns:DEFAULT_COLS, rows:DEFAULT_ROWS};
+  return {version:1, layoutVersion:2, nodes:[], edges:[], grid:true, snap:true, side:true, columns:DEFAULT_COLS, rows:DEFAULT_ROWS};
 }
 function example(which) {
   const model = empty();
@@ -196,13 +196,26 @@ function normalized(data) {
     return {...e,points:oldLoop?[]:e.points,segmentRoute:e.segmentRoute===true};
   });
   const dimensions = (v, max, fallback) => Number.isInteger(v) && v >= 1 && v <= max ? v : fallback;
-  return {version:1,nodes,edges,grid:data.grid!==false,snap:data.snap!==false,side:data.side!==false,
+  const model={version:1,layoutVersion:2,nodes,edges,grid:data.grid!==false,snap:data.snap!==false,side:data.side!==false,
     columns:dimensions(data.columns,MAX_COLS,DEFAULT_COLS),rows:dimensions(data.rows,MAX_ROWS,DEFAULT_ROWS)};
+  const layout=makeGrid(model);
+  if (data.layoutVersion!==2&&model.columns>=4) {
+    const former=makeGrid(model,true);
+    const moveX=x=>limit(layout.x[0]+(x-former.x[0])*layout.pitchX/former.pitchX,0,W);
+    for (const n of nodes) n.x=moveX(n.x);
+    for (const e of edges) {
+      e.points=e.points.map(([x,y])=>[moveX(x),y]);
+      if (e.join?.anchor) e.join={...e.join,anchor:[moveX(e.join.anchor[0]),e.join.anchor[1]]};
+    }
+  }
+  for (const n of nodes) n.x=blockX(n.x,layout);
+  return model;
 }
-function makeGrid({columns,rows}) {
-  const pitchX=columns>1?Math.floor(Math.min(210,540/(columns-1))):210;
+function makeGrid({columns,rows},oldLayout=false) {
+  const wide=columns>=4&&!oldLayout;
+  const pitchX=columns>1?Math.floor(Math.min(210,(wide?510:540)/(columns-1))):210;
   const pitchY=rows>1?Math.floor(Math.min(84,924/(rows-1))):84;
-  const x=Array.from({length:columns},(_,i)=>W/2+(i-(columns-1)/2)*pitchX);
+  const x=Array.from({length:columns},(_,i)=>W/2+(wide?12:0)+(i-(columns-1)/2)*pitchX);
   const y=Array.from({length:rows},(_,i)=>90+i*pitchY);
   const factor=Math.min(1,(pitchX-24)/BW,(pitchY-12)/BH);
   const ordered=[...x].sort((a,b)=>Math.abs(a-W/2)-Math.abs(b-W/2));
@@ -216,6 +229,7 @@ function useGrid() {
   ROWS=grid.y;
   CELLS=grid.cells;
 }
+function blockX(x,layout=grid) {return limit(x,LETTER_GUTTER+BW*layout.factor/2,W-25-BW*layout.factor/2);}
 function blockWidth(n) {return (n.type==='connector'?BH:BW)*grid.factor;}
 function blockHeight() {return BH*grid.factor;}
 function load() {
@@ -231,12 +245,21 @@ function saveLocal() {
   try {localStorage.setItem(STORE,JSON.stringify(state));}
   catch {notice='Автосохранение недоступно. Сохрани проект в файл.';}
 }
-function remember() {
-  undo.push(copy(state)); if (undo.length > 70) undo.shift();
+function remember(previous=copy(state)) {
+  undo.push(previous); if (undo.length > 70) undo.shift();
   redo.length = 0;
 }
-function change(fn) {
-  remember(); fn(); notice=''; saveLocal(); redraw();
+const crossingNotice='Изменение создало бы пересечение линий. Выбери другой маршрут.';
+function change(fn,{checkRoutes=false,done}={}) {
+  const previous=copy(state), before=checkRoutes?routeConflicts():null;
+  fn();
+  useGrid();
+  if (before&&hasNewConflicts(before)) {
+    state=previous; notice=crossingNotice; redraw(); return false;
+  }
+  remember(previous);
+  done?.();
+  notice=''; saveLocal(); redraw(); return true;
 }
 function restore(from,to) {
   if (!from.length) return;
@@ -292,10 +315,11 @@ function crossing(points,n, pad=1) {
     return Math.abs(y-n.y)<hh && Math.max(x,a)>n.x-hw && Math.min(x,a)<n.x+hw;
   });
 }
-function autoRoute(a,b,from,to,port) {
+function autoRoute(a,b,from,to,port,context=null) {
   const mid=(a[1]+b[1])/2;
-  const sidePositions=[74, W-65, a[0]-104,a[0]+104,b[0]-105,b[0]+105]
-    .filter(x=>x>=48&&x<=W-36);
+  const outside=n=>n?[n.x-blockWidth(n)/2-12,n.x+blockWidth(n)/2+12]:[];
+  const sidePositions=[...new Set([74,W-65,a[0]-104,a[0]+104,b[0]-105,b[0]+105,
+    ...outside(from),...outside(to),48,W-36])].filter(x=>x>=48&&x<=W-36);
   const candidates=[
     [a,[b[0],a[1]],b],
     [a,[a[0],b[1]],b],
@@ -304,10 +328,12 @@ function autoRoute(a,b,from,to,port) {
   ];
   const score=p=>{
     const cells=state.nodes.filter(n=>crossing(p,n,7)).length;
+    const full=context?simplify([context.start,...p,context.end]):null;
+    const conflicts=context?context.peers.filter(([other,q])=>linesConflict(context.edge,full,other,q)).length:0;
     let distance=0;
     for (let i=1;i<p.length;i++) distance+=Math.abs(p[i][0]-p[i-1][0])+Math.abs(p[i][1]-p[i-1][1]);
     const backwards = p.length>1 && ((port==='left'&&p[1][0]>a[0])||(port==='right'&&p[1][0]<a[0]));
-    return cells*10000 + (backwards?150:0) + distance + p.length*12;
+    return (cells+conflicts)*10000 + (backwards?150:0) + distance + p.length*12;
   };
   if (from?.id===to?.id && from) return [a,[from.x-108,a[1]],[from.x-108,b[1]],b];
   return candidates.map(simplify).sort((p,q)=>score(p)-score(q))[0];
@@ -364,7 +390,13 @@ function buildPaths(baseline=null) {
     if (e.segmentRoute&&e.points.length) {
       cache.set(e.id,segmentPath(start,end,e.points,port,joinAxis));
     } else {
-      const p=e.points.length?manual(a,b,e.points,port,joinAxis):autoRoute(a,b,from,to,port);
+      const peers=baseline?state.edges.flatMap(other=>{
+        if (other.id===e.id||other.join?.id===e.id) return [];
+        const p=cache.get(other.id)??(other.points.length?baseline.get(other.id):null);
+        return p?[[other,p]]:[];
+      }):[];
+      const p=e.points.length?manual(a,b,e.points,port,joinAxis):
+        autoRoute(a,b,from,to,port,baseline?{edge:e,start,end,peers}:null);
       cache.set(e.id,simplify([start,...p,end]));
     }
   }
@@ -392,6 +424,49 @@ function manual(start,end,points,port,joinAxis) {
   }
   return p;
 }
+function segmentContact(a,b,c,d) {
+  const ordered=(x,y)=>[Math.min(x,y),Math.max(x,y)];
+  const inside=(x,low,high)=>x>=low-.01&&x<=high+.01;
+  const av=Math.abs(a[0]-b[0])<.01, cv=Math.abs(c[0]-d[0])<.01;
+  if (av===cv) {
+    const fixed=av?0:1, along=1-fixed;
+    if (Math.abs(a[fixed]-c[fixed])>=.01) return [];
+    const [ab0,ab1]=ordered(a[along],b[along]);
+    const [cd0,cd1]=ordered(c[along],d[along]);
+    const low=Math.max(ab0,cd0), high=Math.min(ab1,cd1);
+    if (high<low-.01) return [];
+    const point=v=>av?[a[0],v]:[v,a[1]];
+    return high-low>.01?[point(low),point(high)]:[point(low)];
+  }
+  const vertical=av?[a,b]:[c,d], horizontal=av?[c,d]:[a,b];
+  const x=vertical[0][0],y=horizontal[0][1];
+  return inside(x,...ordered(horizontal[0][0],horizontal[1][0]))&&inside(y,...ordered(vertical[0][1],vertical[1][1]))?[[x,y]]:[];
+}
+function linesConflict(e,p,f,q) {
+  const sameExit=e.from===f.from&&effectivePort(e)===effectivePort(f);
+  const sameEntry=e.to&&e.to===f.to;
+  const near=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<=21;
+  for (let i=1;i<p.length;i++) for (let j=1;j<q.length;j++) {
+    const contact=segmentContact(p[i-1],p[i],q[j-1],q[j]);
+    if (!contact.length) continue;
+    if (sameExit&&i<=2&&j<=2&&contact.every(v=>near(v,p[0]))) continue;
+    if (sameEntry&&i>=p.length-2&&j>=q.length-2&&contact.every(v=>near(v,p.at(-1)))) continue;
+    if (contact.length===1&&(
+      e.join?.id===f.id&&eq(contact[0],p.at(-1))||
+      f.join?.id===e.id&&eq(contact[0],q.at(-1)))) continue;
+    return true;
+  }
+  return false;
+}
+function routeConflicts(cache=paths()) {
+  const conflicts=new Set(), edges=state.edges.filter(e=>cache.has(e.id));
+  for (let i=0;i<edges.length;i++) for (let j=i+1;j<edges.length;j++) {
+    const [e,f]=[edges[i],edges[j]];
+    if (linesConflict(e,cache.get(e.id),f,cache.get(f.id))) conflicts.add(e.id+'|'+f.id);
+  }
+  return conflicts;
+}
+function hasNewConflicts(before) {return [...routeConflicts()].some(pair=>!before.has(pair));}
 function segmentPath(start,end,points,port,joinAxis) {
   const vertices=points.map(p=>p.slice());
   const first=vertices[0], last=vertices.at(-1);
@@ -438,7 +513,8 @@ function nearestOn(p,xy) {
 }
 function plotAddress(parent) {
   for (const [i,x] of COLS.entries()) text(parent,i+1,{x,y:35,'text-anchor':'middle',class:'address-label'});
-  for (const [i,y] of ROWS.entries()) text(parent,ROW_LABELS[i],{x:grid.left-24,y:y+6,'text-anchor':'middle',class:'address-label'});
+  const left=Math.min(grid.left,...state.nodes.map(n=>n.x-blockWidth(n)/2));
+  for (const [i,y] of ROWS.entries()) text(parent,ROW_LABELS[i],{x:left-24,y:y+6,'text-anchor':'middle',class:'address-label'});
 }
 function labelLines(n) {
   const max=n.type==='connector'?4:(n.type==='condition'?17:21);
@@ -473,10 +549,10 @@ function drawNode(parent,n,interactive=true) {
     text(g,row,attrs);
   }
 }
-function drawEdge(parent,e,points,interactive=true) {
+function drawEdge(parent,e,points,interactive=true,conflicting=false) {
   if (!points||points.length<2) return;
   const d=dPath(points), selected=interactive&&selection?.kind==='edge'&&selection.id===e.id;
-  el('path',{d,class:`edge${selected?' selection':''}`,...(needsTip(points)?{'marker-end':'url(#arrow)'}:{})},parent);
+  el('path',{d,class:`edge${selected?' selection':''}${conflicting?' conflicting':''}`,...(needsTip(points)?{'marker-end':'url(#arrow)'}:{})},parent);
   if (interactive) {
     el('path',{d,class:'edge-hit','data-edge':e.id,tabindex:0,role:'button','aria-label':e.label?'Линия: '+e.label:'Линия'},parent);
   }
@@ -509,7 +585,8 @@ function drawBoard() {
   }
   if (state.grid) plotAddress($('guides'));
   const p=paths();
-  for (const e of state.edges) drawEdge($('edges'),e,p.get(e.id));
+  const conflicting=new Set([...routeConflicts(p)].flatMap(pair=>pair.split('|')));
+  for (const e of state.edges) drawEdge($('edges'),e,p.get(e.id),true,conflicting.has(e.id));
   for (const n of state.nodes) drawNode($('nodes'),n);
   drawOverlay(p);
 }
@@ -562,10 +639,10 @@ function control(tag,attrs,parent,label) {
   return input;
 }
 function caption(parent,label,forId) {control('label',{className:'caption',htmlFor:forId},parent,label);}
-function option(parent,caption,checked,fn) {
+function option(parent,caption,checked,fn,opts) {
   const label=control('label',{className:'choice'},parent);
   const checkbox=control('input',{type:'checkbox',checked},label);
-  checkbox.addEventListener('change',()=>change(()=>fn(checkbox.checked)));
+  checkbox.addEventListener('change',()=>change(()=>fn(checkbox.checked),opts));
   control('span',{},label,caption);
 }
 function uiButton(parent,label,fn,classes='btn') {
@@ -617,7 +694,7 @@ function renderProperties() {
       picker.value=address;
       picker.addEventListener('change',()=>{
         const cell=CELLS.find(p=>gridAddress(p)===picker.value);
-        if (cell && cellFree(cell,n.id)) change(()=>{[n.x,n.y]=cell;});
+        if (cell && cellFree(cell,n.id)) change(()=>{[n.x,n.y]=cell;},{checkRoutes:true});
       });
     } else if (address) control('div',{className:'address'},panel,address);
     caption(panel,'Текст блока','node-value');
@@ -629,7 +706,7 @@ function renderProperties() {
     const type=control('select',{id:'node-type'},panel);
     for (const [key,item] of Object.entries(TYPES)) control('option',{value:key},type,item.name);
     type.value=n.type;
-    type.addEventListener('change',()=>change(()=>{n.type=type.value;}));
+    type.addEventListener('change',()=>change(()=>{n.type=type.value;},{checkRoutes:true}));
     uiButton(panel,'Соединить с…',()=>begin(n.id,'bottom'),'btn full');
     uiButton(panel,'Удалить блок',remove,'btn full delete');
     return;
@@ -644,7 +721,7 @@ function renderProperties() {
       const port=control('select',{id:'edge-port'},panel);
       for (const [k,label] of [['bottom','Снизу'],['left','Слева'],['right','Справа']]) control('option',{value:k},port,label);
       port.value=e.port;
-      port.addEventListener('change',()=>change(()=>{e.port=port.value;}));
+      port.addEventListener('change',()=>change(()=>{e.port=port.value;},{checkRoutes:true}));
     }
     const labelChoices=control('div',{className:'arrow-options'},panel);
     for (const label of ['Да','Нет','Без подписи']) uiButton(labelChoices,label,()=>{
@@ -654,7 +731,7 @@ function renderProperties() {
     uiButton(panel,'Переложить линию',()=>begin(e.from,e.port,e),'btn full');
     if (e.points.length) uiButton(panel,'Автоматический маршрут',()=>change(()=>{
       e.points=[]; e.segmentRoute=false;
-    }),'btn full');
+    },{checkRoutes:true}),'btn full');
     uiButton(panel,'Удалить линию',remove,'btn full delete');
     hint(panel,'Наконечник появляется, если хотя бы один участок идёт влево или вверх.');
     return;
@@ -682,7 +759,7 @@ function renderProperties() {
   const align=uiButton(panel,'Выровнять все блоки',alignBlocks,'btn full');
   align.disabled=!state.nodes.length;
   hint(panel,'В режиме строгой привязки центр блока встаёт в ячейку. В каждой ячейке помещается один блок.');
-  option(panel,'Боковые выходы из ромба',state.side,checked=>{state.side=checked;});
+  option(panel,'Боковые выходы из ромба',state.side,checked=>{state.side=checked;},{checkRoutes:true});
   hint(panel,'У остальных блоков выход снизу. Линия входит в следующий блок сверху. Наконечник нужен при движении влево или вверх.');
   control('hr',{},panel);
   control('h3',{className:'section'},panel,'Примеры');
@@ -705,11 +782,11 @@ function updateStatus() {
   $('undo').disabled=!undo.length;
   $('redo').disabled=!redo.length;
   $('save').disabled=false;
-  for (const key of ['print','svg-export']) $(key).disabled=!state.nodes.length;
   $('connect').classList.toggle('active',mode==='link');
   $('connect').setAttribute('aria-pressed',String(mode==='link'));
   document.body.classList.toggle('linking',mode==='link');
-  const cache=paths();
+  const cache=paths(), conflicts=routeConflicts(cache);
+  for (const key of ['print','svg-export']) $(key).disabled=!state.nodes.length||conflicts.size>0;
   const current=selection?.kind==='edge'&&cache.get(selection.id);
   const crossed=state.edges.some(e=> {
     const points=cache.get(e.id);
@@ -722,11 +799,12 @@ function updateStatus() {
     drag?.blocked?`Ячейка ${gridAddress(drag.cell)} занята.`:
     drag?.cell?`Ячейка ${gridAddress(drag.cell)}`:
     crowded?'Блоки перекрываются. Раздвинь их, чтобы сохранить читаемость.':
+    conflicts.size?'Линии пересекаются. Разведи их, чтобы сохранить SVG или PDF.':
     crossed?'Линия проходит через блок. Выбери линию и нажми «Переложить линию».':
     current?(needsTip(current)?'Есть ход влево или вверх. Наконечник добавлен.':'Все участки идут вниз или вправо. Наконечник не нужен.'):
     `Блоков: ${state.nodes.length} · Линий: ${state.edges.length} · A4`);
   $('status').textContent=message;
-  $('status').classList.toggle('warn',!notice&&mode==='select'&&(drag?.blocked||crowded||crossed));
+  $('status').classList.toggle('warn',!notice&&mode==='select'&&(drag?.blocked||crowded||crossed||conflicts.size>0));
 }
 function redraw() {useGrid(); drawBoard(); renderProperties(); updateStatus();}
 function choose(kind,id,keyboard=false) {
@@ -770,7 +848,8 @@ function alignBlocks() {
     updateStatus(); return;
   }
   const moves=distributeBlocks(CELLS,new Map(state.nodes.map(n=>[n.id,[n.x,n.y]])));
-  if (!state.nodes.every(n=>eq([n.x,n.y],moves.get(n.id)))) change(()=>applyPositions(moves));
+  const changed=!state.nodes.every(n=>eq([n.x,n.y],moves.get(n.id)));
+  if (changed&&!change(()=>applyPositions(moves),{checkRoutes:true})) return;
   notice='Блоки выровнены по сетке.'; updateStatus();
 }
 function gridShift(axis,newCount,coordinate) {
@@ -803,7 +882,7 @@ function resizeGrid(columns,rows) {
     }
     state.columns=columns;
     state.rows=rows;
-  });
+  },{checkRoutes:true});
 }
 function add(type) {
   const before=selection?.kind==='node'&&node(selection.id);
@@ -815,7 +894,7 @@ function add(type) {
     updateStatus(); return;
   }
   const [x,y]=free||preferred;
-  const n={id:id(),type,text:TYPES[type].text,x:limit(x,90,W-90),y:limit(y,47,H-34)};
+  const n={id:id(),type,text:TYPES[type].text,x:blockX(x),y:limit(y,47,H-34)};
   change(()=>{state.nodes.push(n); stopRoute(); selection={kind:'node',id:n.id};});
   const view=$('viewport').getBoundingClientRect(), board=$('board').getBoundingClientRect();
   const py=board.top+n.y*scale;
@@ -869,8 +948,8 @@ function finish(target) {
   change(()=>{
     if (old) state.edges[state.edges.indexOf(old)]=data;
     else state.edges.push(data);
-    stopRoute(); selection={kind:'edge',id:data.id};
-  });
+  },{checkRoutes:true,done:()=>{stopRoute(); selection={kind:'edge',id:data.id};}});
+  if (route&&old) route.existing=edge(old.id);
 }
 function fit(custom) {
   const view=$('viewport');
@@ -906,7 +985,7 @@ $('board').addEventListener('pointerdown',event=>{
   if (handle&&selection?.kind==='edge') {
     const cache=paths(), active=edge(selection.id), points=cache.get(active.id);
     const index=Number(handle.dataset.segment), [a,b]=points.slice(index,index+2);
-    drag={line:active,points,index,axis:a[0]===b[0]?0:1,mouse:p,changed:false,pointer:event.pointerId,cache};
+    drag={line:active,points,index,axis:a[0]===b[0]?0:1,mouse:p,changed:false,pointer:event.pointerId,cache,conflicts:routeConflicts(cache)};
     $('board').setPointerCapture(event.pointerId);
     event.preventDefault();
     return;
@@ -914,7 +993,7 @@ $('board').addEventListener('pointerdown',event=>{
   if (!n) {choose(e?'edge':null,e);return;}
   const active=node(n);
   choose('node',n);
-  drag={node:active,mouse:p,x:active.x,y:active.y,changed:false,pointer:event.pointerId};
+  drag={node:active,mouse:p,x:active.x,y:active.y,changed:false,pointer:event.pointerId,conflicts:routeConflicts()};
   $('board').setPointerCapture(event.pointerId);
 });
 $('board').addEventListener('pointermove',event=>{
@@ -928,25 +1007,42 @@ $('board').addEventListener('pointermove',event=>{
     const step=state.snap&&!event.altKey?10:1;
     const offset=limit(base+Math.round(delta/step)*step,12,(axis===0?W:H)-12)-base;
     if (!drag.changed&&!offset) return;
-    if (!drag.changed) {
-      remember(); drag.changed=true;
-      for (const follower of state.edges) {
-        if (follower.join?.id===drag.line.id&&!follower.join.anchor)
-          follower.join.anchor=drag.cache.get(follower.id)?.at(-1);
+    const previous=drag.changed?null:copy(state);
+    const line=drag.line, oldPoints=line.points, oldMode=line.segmentRoute;
+    const followers=[];
+    if (!drag.changed) for (const follower of state.edges) {
+      if (follower.join?.id===line.id&&!follower.join.anchor) {
+        const anchor=drag.cache.get(follower.id)?.at(-1);
+        if (anchor) {follower.join.anchor=anchor; followers.push(follower);}
       }
     }
-    drag.line.points=shiftSegment(drag.points,drag.index,axis,offset).slice(1,-1);
-    drag.line.segmentRoute=drag.line.points.length>0;
+    line.points=shiftSegment(drag.points,drag.index,axis,offset).slice(1,-1);
+    line.segmentRoute=line.points.length>0;
+    if (hasNewConflicts(drag.conflicts)) {
+      line.points=oldPoints; line.segmentRoute=oldMode;
+      for (const f of followers) delete f.join.anchor;
+      notice=crossingNotice;
+    } else {
+      if (!drag.changed) {remember(previous); drag.changed=true;}
+      notice='';
+    }
     drawBoard(); updateStatus();
     return;
   }
   const destination=[drag.x+dx,drag.y+dy];
   drag.cell=state.snap?nearestCell(destination):null;
   drag.blocked=Boolean(drag.cell&&!cellFree(drag.cell,drag.node.id));
-  const [x,y]=drag.cell??[limit(Math.round(destination[0]),90,W-90),limit(Math.round(destination[1]),47,H-34)];
+  const [x,y]=drag.cell??[blockX(Math.round(destination[0])),limit(Math.round(destination[1]),47,H-34)];
   if (!drag.blocked&&!eq([drag.node.x,drag.node.y],[x,y])) {
-    if (!drag.changed) {remember(); drag.changed=true;}
+    const previous=drag.changed?null:copy(state), old=[drag.node.x,drag.node.y];
     drag.node.x=x; drag.node.y=y;
+    if (hasNewConflicts(drag.conflicts)) {
+      [drag.node.x,drag.node.y]=old;
+      notice=crossingNotice;
+    } else {
+      if (!drag.changed) {remember(previous); drag.changed=true;}
+      notice='';
+    }
   }
   drawBoard(); updateStatus();
 });
@@ -1033,7 +1129,7 @@ $('open').onclick=()=>{if (macHost) macHost.send('openProject'); else $('file').
 function openProjectText(contents) {
   try {
     replace(normalized(JSON.parse(contents)));
-    notice='Проект открыт.';
+    notice=routeConflicts().size?'Проект открыт. Разведи отмеченные линии, чтобы сохранить SVG или PDF.':'Проект открыт.';
   } catch (error) {
     notice=error instanceof SyntaxError?'В файле нет проекта редактора.':error.message;
   }
