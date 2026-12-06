@@ -1,0 +1,199 @@
+name: Publish Flowchart Editor 2.2.0
+on:
+  push:
+    branches: [release/publish-v2.2.0]
+permissions:
+  contents: read
+jobs:
+  editor:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: '0c2ea2467a37d285970b087ffde26cecede08146', persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run check
+      - run: npm audit --audit-level=high
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:browser
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: web, path: editor.html, if-no-files-found: error }
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: '0c2ea2467a37d285970b087ffde26cecede08146', persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: bash scripts/smoke-mac.sh
+      - name: Configure optional signing
+        if: github.ref == 'refs/heads/release/publish-v2.2.0'
+        env:
+          CERT: ${{ secrets.MAC_CERT_P12 }}
+          PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+          IDENTITY: ${{ secrets.MAC_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          if [[ -z "$CERT" ]]; then exit 0; fi
+          key="$RUNNER_TEMP/release.keychain-db"
+          pass=$(openssl rand -hex 24)
+          echo "::add-mask::$pass"
+          security create-keychain -p "$pass" "$key"
+          security set-keychain-settings -lut 7200 "$key"
+          security unlock-keychain -p "$pass" "$key"
+          printf %s "$CERT" | base64 -D > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$key" -P "$PASSWORD" -T /usr/bin/codesign
+          security list-keychains -d user -s "$key" login.keychain-db
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pass" "$key"
+          echo "MAC_SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+          if [[ -n "$APPLE_ID" ]]; then
+            xcrun notarytool store-credentials flowchart --apple-id "$APPLE_ID" --team-id "$TEAM" --password "$APP_PASSWORD"
+            echo "NOTARY_PROFILE=flowchart" >> "$GITHUB_ENV"
+          fi
+      - run: bash scripts/package-mac.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: macOS, path: build/artifacts, if-no-files-found: error }
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix: { os: [windows-2022, ubuntu-24.04] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: '0c2ea2467a37d285970b087ffde26cecede08146', persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm }
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev libfuse2t64 rpm libarchive-tools xdotool patchelf xvfb weston
+      - run: rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt
+      - run: rustup override set 1.100.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: cargo-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: npm ci
+      - run: npm run build
+      - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
+      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked -- -D warnings
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
+      - run: cargo build --manifest-path src-tauri/Cargo.toml --locked --features desktop-smoke
+      - if: runner.os == 'Windows'
+        run: node scripts/desktop-smoke.mjs
+      - if: runner.os == 'Linux'
+        run: dbus-run-session -- xvfb-run -a node scripts/desktop-smoke.mjs
+      - if: runner.os == 'Linux'
+        run: dbus-run-session -- bash scripts/test-wayland.sh
+      - name: Configure optional Authenticode signing
+        if: runner.os == 'Windows' && github.ref == 'refs/heads/release/publish-v2.2.0'
+        shell: pwsh
+        env:
+          PFX: ${{ secrets.WINDOWS_CERT_PFX }}
+          PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          if (!$env:PFX) { exit 0 }
+          $p = Join-Path $env:RUNNER_TEMP 'sign.pfx'
+          [IO.File]::WriteAllBytes($p,[Convert]::FromBase64String($env:PFX))
+          $pw = ConvertTo-SecureString $env:PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $p -CertStoreLocation Cert:\CurrentUser\My -Password $pw
+          @{bundle=@{windows=@{certificateThumbprint=$cert.Thumbprint;digestAlgorithm='sha256';timestampUrl='http://timestamp.digicert.com'}}} | ConvertTo-Json -Depth 5 | Set-Content build/win-sign.json
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $argsList = @('tauri','build','--bundles','nsis,msi')
+          if (Test-Path build/win-sign.json) { $argsList += @('--config','build/win-sign.json') }
+          npx @argsList -- --locked
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - if: runner.os == 'Linux'
+        run: npx tauri build --bundles deb,rpm,appimage -- --locked
+        env: { APPIMAGE_EXTRACT_AND_RUN: "1" }
+      - run: node scripts/collect-bundles.mjs
+      - if: runner.os == 'Linux'
+        run: dbus-run-session -- xvfb-run -a bash scripts/test-linux-packages.sh
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/test-windows-packages.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "${{ runner.os }}", path: build/artifacts, if-no-files-found: error }
+  distro-install:
+    needs: desktop
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:13-slim', 'registry.fedoraproject.org/fedora:44']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: '0c2ea2467a37d285970b087ffde26cecede08146', persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: Linux, path: build/artifacts }
+      - name: Install, check libraries and remove the package
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm -v "$PWD/scripts:/work/scripts:ro" -v "$PWD/build/artifacts:/work/build/artifacts:ro" \
+            "$IMAGE" bash /work/scripts/test-distro-package.sh
+  checksums:
+    needs: [editor, mac, desktop, distro-install]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: '0c2ea2467a37d285970b087ffde26cecede08146', persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { path: release, merge-multiple: true }
+      - run: node scripts/check-release.mjs release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: checksums, path: release/SHA256SUMS, if-no-files-found: error }
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/release/publish-v2.2.0'
+    needs: checksums
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: '0c2ea2467a37d285970b087ffde26cecede08146', persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { path: release, merge-multiple: true }
+      - name: Publish verified installers and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_COMMIT: '0c2ea2467a37d285970b087ffde26cecede08146'
+        run: |
+          test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
+          test "v$(node -p "require('./package.json').version")" = v2.2.0
+          (cd release && sha256sum --check --strict SHA256SUMS)
+          for file in release/*' '*; do
+            [[ -f "$file" ]] || continue
+            renamed=${file// /-}
+            test ! -e "$renamed"
+            mv -- "$file" "$renamed"
+          done
+          node scripts/check-release.mjs release
+          test "$(wc -l < release/SHA256SUMS)" -eq 10
+          cat > "$RUNNER_TEMP/release-notes.md" <<'NOTES'
+          Автономный редактор блок-схем для macOS, Windows, Linux и браузера. В версии 2.2.0 появились масштабирование полотна жестом трекпада, текущий процент масштаба, переключение русского и английского языков и восстановление предыдущих автосохранений.
+
+          | Платформа / Platform | Файл / Download |
+          | --- | --- |
+          | macOS | DMG для Apple Silicon (arm64), Intel (x86_64) или Universal |
+          | Windows x64 | EXE или MSI на русском / английском, с автономным WebView2 |
+          | Linux x86_64 | AppImage, DEB или RPM |
+          | Browser | Откройте editor.html локально / Open editor.html locally |
+
+          Verify downloads with SHA256SUMS. For an existing Mac installation, see [update and rollback](https://github.com/ChernevMS/flowchart_editor/blob/v2.2.0/docs/UPDATE.md). [Русское руководство](https://github.com/ChernevMS/flowchart_editor/blob/v2.2.0/README.ru.md) · [English guide](https://github.com/ChernevMS/flowchart_editor/blob/v2.2.0/README.md).
+          NOTES
+          gh release create v2.2.0 release/* --target "$RELEASE_COMMIT" --title 'Flowchart Editor 2.2.0' --notes-file "$RUNNER_TEMP/release-notes.md"
+      - name: Remove this one-time publishing branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/release/publish-v2.2.0" --jq .object.sha)
+          if [[ "$current" == "$GITHUB_SHA" ]]; then
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/release/publish-v2.2.0"
+          fi

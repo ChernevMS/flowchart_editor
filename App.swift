@@ -5,13 +5,32 @@ import WebKit
 
 let appName = "Flowchart Editor"
 let bridgeName = "flowchart"
-let maxProjectSize = 8 * 1024 * 1024
 
-final class MessageBridge: NSObject, WKScriptMessageHandler {
-    var receive: ((WKScriptMessage) -> Void)?
+private let dictionaries: [String: [String: Any]] = {
+    var result: [String: [String: Any]] = [:]
+    for lang in ["en", "ru"] {
+        guard let url = Bundle.main.url(forResource: lang, withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let strings = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            fatalError("Missing bundled language: " + lang)
+        }
+        result[lang] = strings
+    }
+    return result
+}()
+private let systemLanguage = Locale.preferredLanguages.first?.hasPrefix("ru") == true ? "ru" : "en"
+private var languageChoice = UserDefaults.standard.string(forKey: "FlowchartLanguage") ?? "system"
+func tr(_ key: String) -> String {
+    let lang = languageChoice == "system" ? systemLanguage : languageChoice
+    return (dictionaries[lang]?[key] ?? dictionaries["en"]?[key]) as? String ?? key
+}
 
-    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        receive?(message)
+final class MessageBridge: NSObject, WKScriptMessageHandlerWithReply {
+    var receive: ((WKScriptMessage) throws -> Void)?
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping (Any?, String?) -> Void) {
+        do { try receive?(message); replyHandler(true, nil) }
+        catch { replyHandler(nil, error.localizedDescription) }
     }
 }
 
@@ -30,6 +49,7 @@ final class PrintableSheet: NSObject, WKNavigationDelegate {
         view.navigationDelegate = self
         let html = """
         <!doctype html><html lang="ru"><meta charset="utf-8">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
         <style>html,body{margin:0;padding:0;height:100%;overflow:hidden;background:white}
         svg{display:block;width:100%;height:100%}</style><body>\(svg)</body></html>
         """
@@ -54,6 +74,17 @@ final class PrintableSheet: NSObject, WKNavigationDelegate {
 final class AppearanceWebView: WKWebView {
     var didChangeAppearance: ((NSAppearance) -> Void)?
 
+    override func magnify(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        let y = isFlipped ? p.y : bounds.height - p.y
+        callAsyncJavaScript("""
+            const viewport = document.getElementById('viewport');
+            const box = viewport.getBoundingClientRect();
+            if (x >= box.left && x < box.right && y >= box.top && y < box.bottom)
+              zoomAt(scale * factor, [x - box.left, y - box.top]);
+            """, arguments: ["x":p.x,"y":y,"factor":1 + event.magnification], in: nil, in: .page)
+    }
+
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         didChangeAppearance?(effectiveAppearance)
@@ -64,7 +95,7 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     private var window: NSWindow!
     private var editor: WKWebView!
     private var sheet: PrintableSheet?
-    private var autosaveFailed = false
+    private let drafts: DraftStore
     private var currentIconIsDark: Bool?
     private let projectURL: URL
     private let editorURL = Bundle.main.url(forResource: "editor", withExtension: "html")!
@@ -75,6 +106,7 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
 
     init(projectURL: URL) {
         self.projectURL = projectURL
+        drafts = DraftStore(url: projectURL)
         #if SMOKE_TEST
         testDirectory = ProcessInfo.processInfo.environment["FLOWCHART_TEST_DIR"].map {
             URL(fileURLWithPath: $0, isDirectory: true)
@@ -87,19 +119,21 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         let users = configuration.userContentController
-        let initialProject = (try? readProject(projectURL)) ?? ""
-        let encoded = Data(initialProject.utf8).base64EncodedString()
+        let snapshot = drafts.snapshot()
+        let encoded = (try! JSONSerialization.data(withJSONObject: snapshot)).base64EncodedString()
         let javascript = """
-        window.flowchartMac = Object.freeze({
-          initialProject: new TextDecoder().decode(Uint8Array.from(atob('\(encoded)'), c => c.charCodeAt(0))),
+        window.flowchartHost = Object.freeze({
+          language: '\(["en","ru"].contains(languageChoice) ? languageChoice : "system")',
+          systemLanguage: '\(systemLanguage)',
+          draft: JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('\(encoded)'), c => c.charCodeAt(0)))),
           send(action, data = '') {
-            window.webkit.messageHandlers.\(bridgeName).postMessage({action, data});
+            return window.webkit.messageHandlers.\(bridgeName).postMessage({action, data});
           }
         });
         """
         users.addUserScript(WKUserScript(source: javascript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        bridge.receive = { [weak self] message in self?.receive(message) }
-        users.add(bridge, name: bridgeName)
+        bridge.receive = { [weak self] message in try self?.receive(message) }
+        users.addScriptMessageHandler(bridge, contentWorld: .page, name: bridgeName)
         let webView = AppearanceWebView(frame: .zero, configuration: configuration)
         webView.didChangeAppearance = { [weak self] appearance in self?.updateAppIcon(for: appearance) }
         editor = webView
@@ -109,6 +143,7 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered, defer: false
         )
+        window.isReleasedWhenClosed = false
         window.title = appName
         window.titlebarAppearsTransparent = true
         window.backgroundColor = NSColor(name: nil) { appearance in
@@ -132,7 +167,7 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     private func updateAppIcon(for appearance: NSAppearance) {
         let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         guard currentIconIsDark != dark,
-              let file = Bundle.main.url(forResource: dark ? "AppIconDark" : "AppIconLight", withExtension: "icns"),
+              let file = Bundle.main.url(forResource: dark ? "AppIconGraphite" : "AppIconLight", withExtension: "icns"),
               let image = NSImage(contentsOf: file) else { return }
         NSApp.applicationIconImage = image
         currentIconIsDark = dark
@@ -163,17 +198,22 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     }
 
     private func readProject(_ url: URL) throws -> String {
-        let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-        guard size <= maxProjectSize else { throw EditorError.projectTooLarge }
-        return try String(contentsOf: url, encoding: .utf8)
+        guard let contents = try drafts.read(url) else { throw CocoaError(.fileReadNoSuchFile) }
+        return contents
     }
 
-    private func receive(_ message: WKScriptMessage) {
-        guard message.frameInfo.isMainFrame,
+    private func receive(_ message: WKScriptMessage) throws {
+        guard message.webView === editor, message.frameInfo.isMainFrame,
+              message.frameInfo.request.url?.standardizedFileURL == editorURL.standardizedFileURL,
               let body = message.body as? [String: String],
-              let action = body["action"], let data = body["data"] else { return }
+              let action = body["action"], let data = body["data"], data.utf8.count <= maxProjectSize * 2 else { throw EditorError.invalidMessage }
         switch action {
-        case "autosave": saveDraft(data)
+        case "autosave", "recoverDraft": try drafts.save(data, damaged: action == "recoverDraft")
+        case "language":
+            guard ["ru","en","system"].contains(data) else { throw EditorError.invalidMessage }
+            languageChoice = data
+            UserDefaults.standard.set(data, forKey: "FlowchartLanguage")
+            configureMenu()
         case "openProject": openProject()
         case "saveProject": chooseDestination(data, ext: "json", contentType: .json)
         case "saveSVG": chooseDestination(data, ext: "svg", contentType: .svg)
@@ -186,22 +226,30 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         editor.callAsyncJavaScript("showMacNotice(message)", arguments: ["message": text], in: nil, in: .page)
     }
 
-    private func saveDraft(_ text: String) {
-        do {
-            guard text.utf8.count <= maxProjectSize else { throw EditorError.projectTooLarge }
-            try FileManager.default.createDirectory(at: projectURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data(text.utf8).write(to: projectURL, options: .atomic)
-            if autosaveFailed { report("Автосохранение восстановлено.") }
-            autosaveFailed = false
-        } catch {
-            if !autosaveFailed { report("Автосохранение недоступно. Сохрани проект через меню «Файл».") }
-            autosaveFailed = true
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let editor, !editor.isLoading else { return .terminateNow }
+        window.makeFirstResponder(nil)
+        editor.callAsyncJavaScript("return draftForExit()", arguments: [:], in: nil, in: .page) { result in
+            do {
+                if let draft = try result.get() as? [String: Any], let text = draft["data"] as? String {
+                    try self.drafts.save(text, damaged: draft["damaged"] as? Bool == true)
+                }
+                sender.reply(toApplicationShouldTerminate: true)
+            } catch {
+                let alert = NSAlert(error: error)
+                alert.addButton(withTitle: tr("cancel"))
+                alert.addButton(withTitle: tr("quitUnsaved"))
+                let quit = alert.runModal() == .alertSecondButtonReturn
+                if !quit { self.window.makeKeyAndOrderFront(nil) }
+                sender.reply(toApplicationShouldTerminate: quit)
+            }
         }
+        return .terminateLater
     }
 
     private func openProject() {
         let panel = NSOpenPanel()
-        panel.message = "Выбери JSON-файл, сохранённый в редакторе блок-схем."
+        panel.message = tr("chooseProject")
         panel.allowedContentTypes = [.json]
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
@@ -210,21 +258,21 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             do {
                 let contents = try self.readProject(url)
                 self.editor.callAsyncJavaScript("openProjectText(contents)", arguments: ["contents": contents], in: nil, in: .page)
-            } catch { self.showError("Не удалось открыть проект", error) }
+            } catch { self.showError(tr("openError"), error) }
         }
     }
 
     private func chooseDestination(_ text: String, ext: String, contentType: UTType) {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "Блок-схема.\(ext)"
+        panel.nameFieldStringValue = tr("flowchart") + "." + ext
         panel.allowedContentTypes = [contentType]
         panel.canCreateDirectories = true
         panel.beginSheetModal(for: window) { [weak self] response in
             guard response == .OK, let self, let url = panel.url else { return }
             do {
                 try Data(text.utf8).write(to: url, options: .atomic)
-                self.report(ext == "svg" ? "SVG сохранён." : "Проект сохранён.")
-            } catch { self.showError("Не удалось сохранить файл", error) }
+                self.report(ext == "svg" ? tr("svgSaved") : tr("saved"))
+            } catch { self.showError(tr("fileError"), error) }
         }
     }
 
@@ -247,10 +295,10 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
                 guard let operation = document.printOperation(for: info, scalingMode: .pageScaleToFit, autoRotate: false) else {
                     throw EditorError.printPreparation
                 }
-                operation.jobTitle = "Блок-схема"
+                operation.jobTitle = tr("flowchart")
                 operation.showsPrintPanel = true
                 operation.run()
-            } catch { self.showError("Не удалось подготовить лист", error) }
+            } catch { self.showError(tr("printError"), error) }
         }
     }
 
@@ -279,6 +327,11 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         }
     }
 
+    @objc private func selectLanguage(_ sender: NSMenuItem) {
+        guard let value = sender.representedObject as? String else { return }
+        editor.callAsyncJavaScript("setLanguage(value)", arguments: ["value":value], in: nil, in: .page)
+    }
+
     private func configureMenu() {
         let bar = NSMenu()
         func submenu(_ title: String) -> NSMenu {
@@ -296,30 +349,37 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             item.representedObject = id
         }
         let application = submenu(appName)
-        application.addItem(withTitle: "О приложении", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        application.addItem(withTitle: tr("about"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         application.addItem(.separator())
-        application.addItem(withTitle: "Завершить", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        application.addItem(withTitle: tr("quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
-        let file = submenu("Файл")
-        command(file, "Добавить лист", "add-sheet", "n")
-        command(file, "Открыть проект…", "open", "o")
-        command(file, "Сохранить проект…", "save", "s")
-        command(file, "Экспортировать SVG…", "svg-export", "e", modifiers: [.command, .shift])
+        let file = submenu(tr("file"))
+        command(file, tr("addSheet"), "add-sheet", "n")
+        command(file, tr("openMenu"), "open", "o")
+        command(file, tr("saveMenu"), "save", "s")
+        command(file, tr("svgMenu"), "svg-export", "e", modifiers: [.command, .shift])
         file.addItem(.separator())
-        command(file, "Печать / PDF…", "print", "p")
+        command(file, tr("printMenu"), "print", "p")
 
-        let edit = submenu("Правка")
-        edit.addItem(withTitle: "Отменить", action: #selector(undoInEditor), keyEquivalent: "z").target = self
-        let redo = edit.addItem(withTitle: "Вернуть", action: #selector(redoInEditor), keyEquivalent: "z")
+        let edit = submenu(tr("edit"))
+        edit.addItem(withTitle: tr("undo"), action: #selector(undoInEditor), keyEquivalent: "z").target = self
+        let redo = edit.addItem(withTitle: tr("redo"), action: #selector(redoInEditor), keyEquivalent: "z")
         redo.keyEquivalentModifierMask = [.command, .shift]
         redo.target = self
         edit.addItem(.separator())
-        edit.addItem(withTitle: "Вырезать", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        for (title, action, key) in [("Копировать", "copy", "c"), ("Вставить", "paste", "v"),
-                                      ("Выделить всё", "selectAll", "a")] {
+        edit.addItem(withTitle: tr("cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        for (title, action, key) in [(tr("copy"), "copy", "c"), (tr("paste"), "paste", "v"),
+                                      (tr("selectAll"), "selectAll", "a")] {
             let item = edit.addItem(withTitle: title, action: #selector(editSelection(_:)), keyEquivalent: key)
             item.target = self
             item.representedObject = action
+        }
+        let languages = submenu(tr("language"))
+        for (id,title) in [("system",tr("system")),("ru","Русский"),("en","English")] {
+            let item = languages.addItem(withTitle: title, action: #selector(selectLanguage(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = id
+            item.state = id == languageChoice ? .on : .off
         }
         NSApp.mainMenu = bar
     }
@@ -354,11 +414,16 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     private func runSmokeTest(in directory: URL) {
         let script = """
         const initial = state.nodes[0].text;
-        selectForTest: {
+        setLanguage('en');
+        if ($('fit-all').textContent !== 'Fit all') throw Error('English toolbar');
+        setLanguage('ru');
+        if ($('fit-all').textContent !== 'Все листы') throw Error('Russian toolbar');
+        {
           const project = JSON.parse(JSON.stringify(state));
           project.nodes[0].text = 'Проверка macOS';
           openProjectText(JSON.stringify(project));
         }
+        await flushSave();
         return {initial, count: state.nodes.length, svg: svgContent()};
         """
         editor.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { [weak self] result in
@@ -366,6 +431,7 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             do {
                 guard let value = try result.get() as? [String: Any],
                       value["initial"] as? String == "До запуска",
+                      NSApp.mainMenu?.items.contains(where: { $0.submenu?.title == tr("language") }) == true,
                       value["count"] as? Int == 9, let svg = value["svg"] as? String else {
                     throw EditorError.testFailed
                 }
@@ -397,23 +463,6 @@ final class EditorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     #endif
 }
 
-enum EditorError: LocalizedError {
-    case projectTooLarge, printPreparation
-    #if SMOKE_TEST
-    case testFailed
-    #endif
-
-    var errorDescription: String? {
-        switch self {
-        case .projectTooLarge: return "Файл проекта больше 8 МБ."
-        case .printPreparation: return "Не удалось создать PDF со схемой."
-        #if SMOKE_TEST
-        case .testFailed: return "Native editor smoke test failed."
-        #endif
-        }
-    }
-}
-
 let projectURL: URL
 #if SMOKE_TEST
 if let path = ProcessInfo.processInfo.environment["FLOWCHART_TEST_DIR"] {
@@ -423,7 +472,7 @@ if let path = ProcessInfo.processInfo.environment["FLOWCHART_TEST_DIR"] {
 }
 #else
 projectURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-    .appendingPathComponent("FlowchartEditor", isDirectory: true).appendingPathComponent("autosave.json")
+    .appendingPathComponent(Bundle.main.bundleIdentifier == "local.flowchart.seminar" ? "FlowchartEditor" : "FlowchartEditor-Development", isDirectory: true).appendingPathComponent("autosave.json")
 #endif
 let app = NSApplication.shared
 let delegate = EditorApp(projectURL: projectURL)
