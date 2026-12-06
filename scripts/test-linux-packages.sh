@@ -19,7 +19,7 @@ dpkg-deb -f "${deb[0]}" Version Architecture
 [[ $(dpkg-deb -f "${deb[0]}" Architecture) == amd64 ]]
 [[ "$metadata" == "$version/x86_64" ]]
 dpkg-deb -x "${deb[0]}" "$stage/deb"
-(cd "$stage/rpm" && rpm2cpio "$stage/editor.rpm" | cpio -idm --quiet)
+bsdtar -xf "$stage/editor.rpm" -C "$stage/rpm"
 chmod +x "${image[0]}"
 (cd "$stage/image" && "${image[0]}" --appimage-extract > /dev/null)
 for binary in "$stage/deb/usr/bin/flowchart-editor" "$stage/rpm/usr/bin/flowchart-editor" "$stage/image/squashfs-root/AppRun"; do

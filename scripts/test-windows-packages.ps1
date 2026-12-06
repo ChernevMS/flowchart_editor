@@ -25,11 +25,16 @@ function Test-Window($folder) {
         }
     }
 }
-$msi = (Get-ChildItem $artifacts -Filter '*.msi' | Select-Object -First 1).FullName
+$msiFiles = @(Get-ChildItem $artifacts -Filter '*.msi')
+if ($msiFiles.Count -ne 2) { throw 'Expected English and Russian MSI packages' }
 $nsis = (Get-ChildItem $artifacts -Filter '*.exe' | Select-Object -First 1).FullName
 $msiRoot = Join-Path $stage 'msi'
-Invoke-Installer 'msiexec.exe' "/i `"$msi`" /qn /norestart INSTALLDIR=`"$msiRoot`""
-try { Test-Window $msiRoot } finally { Invoke-Installer 'msiexec.exe' "/x `"$msi`" /qn /norestart" }
+foreach ($package in $msiFiles) {
+    $msi = $package.FullName
+    Invoke-Installer 'msiexec.exe' "/i `"$msi`" /qn /norestart INSTALLDIR=`"$msiRoot`""
+    try { Test-Window $msiRoot } finally { Invoke-Installer 'msiexec.exe' "/x `"$msi`" /qn /norestart" }
+    Write-Output "Verified $($package.Name)"
+}
 $nsisRoot = Join-Path $stage 'nsis'
 Invoke-Installer $nsis "/S /D=$nsisRoot"
 try { Test-Window $nsisRoot } finally {

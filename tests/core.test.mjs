@@ -69,3 +69,62 @@ test('export falls back to compact JSON when indentation would exceed the import
   vm.runInContext('saveProjectFile()', sandbox);
   assert.equal(saved, JSON.stringify(sandbox.project));
 });
+
+test('system language fallback, parameters and plural forms', () => {
+  const browser = { language: 'ru-RU' };
+  const locale = vm.createContext({
+    native: null,
+    navigator: browser,
+    translations: ctx.translations
+  });
+  vm.runInContext(
+    fs.readFileSync(new URL('../src/localization.js', import.meta.url), 'utf8'),
+    locale
+  );
+  const translate = (key, params) => locale.t(key, params);
+  assert.equal(translate('sheetNumber', { number: 4 }), 'Лист 4');
+  assert.deepEqual(
+    [1, 2, 5, 11, 21].map((n) => translate('blockCount', { n })),
+    ['1 блок', '2 блока', '5 блоков', '11 блоков', '21 блок']
+  );
+  browser.language = 'fr-FR';
+  assert.equal(locale.language(), 'en');
+  assert.equal(translate('lineCount', { n: 2 }), '2 connectors');
+});
+
+test('undo and redo restore the active sheet and invalidate redo after a new edit', () => {
+  const app = vm.createContext({
+    document: { getElementById: () => null },
+    native: null,
+    navigator: { language: 'en' },
+    translations: ctx.translations
+  });
+  for (const name of ['localization', 'model', 'state', 'history'])
+    vm.runInContext(
+      fs.readFileSync(new URL('../src/' + name + '.js', import.meta.url), 'utf8'),
+      app
+    );
+  for (const hook of ['saveLocal', 'redraw', 'revealActiveSheet', 'stopRoute', 'fit'])
+    app[hook] = () => {};
+  const result = vm.runInContext(
+    `
+    let project = newProject(empty()), state = activeSheet().model, undo = [], redo = [],
+        selection, notice, fitted, sheetMove, drag, pageLayoutKey;
+    const original = project.active;
+    addSheet();
+    const second = project.active;
+    renameSheet('Second');
+    restore(undo, redo);
+    restore(undo, redo);
+    const beforeRedo = project.active === original && project.sheets.length === 1;
+    restore(redo, undo);
+    restore(redo, undo);
+    const afterRedo = project.active === second && activeSheet().name === 'Second';
+    restore(undo, redo);
+    renameSheet('Replacement');
+    beforeRedo && afterRedo && !redo.length && activeSheet().name === 'Replacement';
+  `,
+    app
+  );
+  assert.equal(result, true);
+});

@@ -9,23 +9,23 @@ jobs:
   editor:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm run check
       - run: npm audit --audit-level=high
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:browser
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: web, path: editor.html, if-no-files-found: error }
   mac:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24 }
       - run: bash scripts/smoke-mac.sh
       - name: Configure optional signing
@@ -55,7 +55,7 @@ jobs:
             echo "NOTARY_PROFILE=flowchart" >> "$GITHUB_ENV"
           fi
       - run: bash scripts/package-mac.sh
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: macOS, path: build/artifacts, if-no-files-found: error }
   desktop:
     strategy:
@@ -63,17 +63,17 @@ jobs:
       matrix: { os: [windows-2022, ubuntu-24.04] }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24, cache: npm }
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev libfuse2t64 rpm cpio xdotool patchelf xvfb
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev libfuse2t64 rpm libarchive-tools xdotool patchelf xvfb weston
       - run: rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt
       - run: rustup override set 1.100.1
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -89,6 +89,8 @@ jobs:
         run: node scripts/desktop-smoke.mjs
       - if: runner.os == 'Linux'
         run: xvfb-run -a node scripts/desktop-smoke.mjs
+      - if: runner.os == 'Linux'
+        run: dbus-run-session -- bash scripts/test-wayland.sh
       - name: Configure optional Authenticode signing
         if: runner.os == 'Windows' && startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
@@ -118,18 +120,36 @@ jobs:
       - if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/test-windows-packages.ps1
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "${{ runner.os }}", path: build/artifacts, if-no-files-found: error }
+  distro-install:
+    needs: desktop
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:13-slim', 'registry.fedoraproject.org/fedora:44']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: Linux, path: build/artifacts }
+      - name: Install, check libraries and remove the package
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm -v "$PWD/scripts:/work/scripts:ro" -v "$PWD/build/artifacts:/work/build/artifacts:ro" \
+            "$IMAGE" bash /work/scripts/test-distro-package.sh
   checksums:
-    needs: [editor, mac, desktop]
+    needs: [editor, mac, desktop, distro-install]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { path: release, merge-multiple: true }
       - run: node scripts/check-release.mjs release
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: checksums, path: release/SHA256SUMS, if-no-files-found: error }
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -137,9 +157,9 @@ jobs:
     runs-on: ubuntu-24.04
     permissions: { contents: write }
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { path: release, merge-multiple: true }
       - run: node scripts/check-release.mjs release
       - run: gh release create "$GITHUB_REF_NAME" release/* --verify-tag --generate-notes
