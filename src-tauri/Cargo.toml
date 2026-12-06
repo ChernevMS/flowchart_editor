@@ -3,6 +3,8 @@ name = "flowchart-editor"
 version = "2.2.0"
 edition = "2021"
 publish = false
+authors = ["Flowchart Editor contributors"]
+description = "Offline bilingual flowchart editor"
 
 [features]
 desktop-smoke = []

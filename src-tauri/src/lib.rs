@@ -81,6 +81,8 @@ async fn file_action(
     if window.label() != "main" || data.len() > LIMIT * 2 {
         return Err("Invalid editor request".into());
     }
+    #[cfg(feature = "desktop-smoke")]
+    eprintln!("Smoke command: {action}");
     match action.as_str() {
         "ready" | "language" => {
             window
@@ -95,6 +97,13 @@ async fn file_action(
                     .eval(include_str!("../../tests/desktop-smoke.js"))
                     .map_err(|e| e.to_string())?;
             }
+        }
+        #[cfg(feature = "desktop-smoke")]
+        "smoke-diagnostic" => {
+            eprintln!(
+                "Test WebView: {}",
+                data.chars().take(500).collect::<String>()
+            );
         }
         #[cfg(feature = "desktop-smoke")]
         "smoke-result" => {
@@ -154,11 +163,27 @@ pub fn run() {
                     .expect("isolated test profile")
                     .into(),
             );
+            #[cfg(feature = "desktop-smoke")]
+            let window = window.on_page_load(|webview, payload| {
+                eprintln!("Test navigation: {:?} {}", payload.event(), payload.url());
+                if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                    let _ = webview.eval(
+                        r#"window.__TAURI__.core.invoke('file_action', {
+                        action:'smoke-diagnostic',
+                        data:JSON.stringify({origin:location.origin,ready:document.readyState,
+                        editor:typeof zoomAt,lang:document.documentElement.lang,
+                        warning:document.getElementById('status')?.textContent})
+                    })"#,
+                    );
+                }
+            });
             window
                 .on_navigation(|url| {
                     let local = (url.scheme() == "tauri" && url.host_str() == Some("localhost"))
                         || (matches!(url.scheme(), "https" | "http")
                             && url.host_str() == Some("tauri.localhost"));
+                    #[cfg(feature = "desktop-smoke")]
+                    eprintln!("Test navigation decision: {local} {url}");
                     local && matches!(url.path(), "/" | "/index.html" | "")
                 })
                 .build()?;

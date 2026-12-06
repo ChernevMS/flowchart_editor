@@ -1,5 +1,6 @@
 #!/bin/bash
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "Package verification failed at line $LINENO: $BASH_COMMAND" >&2' ERR
 cd "$(dirname "$0")/.."
 base="$PWD/build/artifacts"
 stage=$(mktemp -d)
@@ -10,11 +11,15 @@ version=$(node -p "require('./package.json').version")
 deb=("$base"/*.deb)
 rpmfiles=("$base"/*.rpm)
 image=("$base"/*.AppImage)
+cp "${rpmfiles[0]}" "$stage/editor.rpm"
+metadata=$(rpm -qp --queryformat '%{VERSION}/%{ARCH}' "$stage/editor.rpm")
+echo "RPM: $metadata"
+dpkg-deb -f "${deb[0]}" Version Architecture
 [[ $(dpkg-deb -f "${deb[0]}" Version) == "$version"* ]]
 [[ $(dpkg-deb -f "${deb[0]}" Architecture) == amd64 ]]
-[[ $(rpm -qp --queryformat '%{VERSION}/%{ARCH}' "${rpmfiles[0]}") == "$version/x86_64" ]]
+[[ "$metadata" == "$version/x86_64" ]]
 dpkg-deb -x "${deb[0]}" "$stage/deb"
-(cd "$stage/rpm" && rpm2cpio "${rpmfiles[0]}" | cpio -idm --quiet)
+(cd "$stage/rpm" && rpm2cpio "$stage/editor.rpm" | cpio -idm --quiet)
 chmod +x "${image[0]}"
 (cd "$stage/image" && "${image[0]}" --appimage-extract > /dev/null)
 for binary in "$stage/deb/usr/bin/flowchart-editor" "$stage/rpm/usr/bin/flowchart-editor" "$stage/image/squashfs-root/AppRun"; do
