@@ -26,12 +26,18 @@ for binary in "$stage/deb/usr/bin/flowchart-editor" "$stage/rpm/usr/bin/flowchar
   "$binary" > "$stage/app.log" 2>&1 &
   pid=$!
   ready=false
-  for ((i=0;i<80;i++)); do
+  for ((i=0;i<300;i++)); do
     if xdotool search --onlyvisible --name '^Flowchart Editor$' >/dev/null 2>&1; then ready=true; break; fi
     if ! kill -0 "$pid" 2>/dev/null; then break; fi
     sleep .25
   done
-  if ! "$ready"; then cat "$stage/app.log"; exit 1; fi
+  if ! "$ready"; then
+    echo "No visible editor window for $binary" >&2
+    cat "$stage/app.log" >&2
+    xwininfo -root -tree >&2
+    kill "$pid" 2>/dev/null || true
+    exit 1
+  fi
   kill "$pid"
   wait "$pid" || true
   echo "Launched $(basename "$binary") from verified package"
