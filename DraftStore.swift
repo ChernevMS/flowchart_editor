@@ -35,13 +35,27 @@ final class DraftStore {
         }
     }
 
+    private func damagedContents(_ error: Error) -> Bool {
+        if case EditorError.projectTooLarge = error { return true }
+        let cocoa = error as NSError
+        return cocoa.domain == NSCocoaErrorDomain && cocoa.code == NSFileReadInapplicableStringEncodingError
+    }
+
+    private func archiveName() -> URL {
+        sibling("autosave.damaged-\(UUID().uuidString).json")
+    }
+
     func snapshot() -> [String: Any] {
+        readable = false
+        expected = nil
+        damagedIdentity = nil
         var result: [String: Any] = [:]
         do {
             expected = try read(url)
             result["primary"] = expected as Any? ?? NSNull()
             readable = true
         } catch {
+            guard damagedContents(error) else { return ["error": error.localizedDescription] }
             // Keep the original bytes on disk, including oversized or non-UTF-8 drafts.
             do { damagedIdentity = try identity(); result["invalidPrimary"] = true }
             catch { return ["error": error.localizedDescription] }
@@ -65,17 +79,23 @@ final class DraftStore {
         defer { flock(lock, LOCK_UN) }
         if let previousIdentity = damagedIdentity {
             guard damaged, try identity() == previousIdentity else { throw EditorError.draftConflict }
-            try manager.copyItem(at: url, to: sibling("autosave.damaged-\(UUID().uuidString).json"))
+            try manager.copyItem(at: url, to: archiveName())
         } else {
             guard readable, try read(url) == expected else { throw EditorError.draftConflict }
         }
         if data == expected { return }
         if let old = expected {
             if damaged {
-                try Data(old.utf8).write(to: sibling("autosave.damaged-\(UUID().uuidString).json"), options: .atomic)
+                try Data(old.utf8).write(to: archiveName(), options: .atomic)
             } else {
                 let previous = sibling("autosave.previous.json")
-                if let backup = try read(previous), backup != old {
+                let backup: String?
+                do { backup = try read(previous) }
+                catch where damagedContents(error) {
+                    try manager.moveItem(at: previous, to: archiveName())
+                    backup = nil
+                }
+                if let backup, backup != old {
                     try Data(backup.utf8).write(to: sibling("autosave.older.json"), options: .atomic)
                 }
                 try Data(old.utf8).write(to: previous, options: .atomic)
